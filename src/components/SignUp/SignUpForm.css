@@ -1,0 +1,133 @@
+.signup-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 3rem 0;
+    font-family: 'Inter', sans-serif;
+  }
+  
+  .signup-card {
+    width: 740px;
+    background-color: #fff;
+    border-radius: 60px;
+    border: 1px solid #d9d9d9;
+    box-shadow: 9px 9px 28px rgba(0, 0, 0, 0.15);
+    padding: 2rem;
+  }
+  
+  .signup-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  
+  .signup-title {
+    font-size: 35px;
+    font-weight: 500;
+    margin-bottom: 1rem;
+    color: #000;
+  }
+  
+  .login-text,
+  .worker-text {
+    font-size: 18px;
+    font-weight: 300;
+    color: #000;
+  }
+  
+  .login-link,
+  .worker-link,
+  .terms-link {
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  
+  .divider,
+  .divider-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 1.5rem 0;
+  }
+  
+  .divider-line {
+    flex: 1;
+    height: 0.5px;
+    background-color: #d9d9d9;
+  }
+  
+  .signup-form {
+    width: 100%;
+    max-width: 590px;
+    margin: 0 auto;
+  }
+  
+  .form-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    margin-bottom: 1rem;
+  }
+  
+  .form-label {
+    font-size: 16px;
+    color: #757575;
+  }
+  
+  .form-input {
+    height: 40px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    padding: 0 10px;
+  }
+  
+  .password-hint {
+    font-size: 16px;
+    color: #757575;
+    margin-bottom: 1.5rem;
+  }
+  
+  .terms-text {
+    font-size: 15px;
+    color: #1e1e1e;
+    margin-bottom: 1.5rem;
+  }
+  
+  .signup-button {
+    width: 100%;
+    height: 53px;
+    background-color: #ffd95f;
+    border: none;
+    border-radius: 26.5px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-bottom: 2rem;
+  }
+  
+  .google-button {
+    width: 100%;
+    height: 53px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background-color: #fff;
+    border: 1px solid #b1b1b1;
+    border-radius: 26.5px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  
+  .google-icon {
+    width: 27px;
+    height: 27px;
+  }
+  
