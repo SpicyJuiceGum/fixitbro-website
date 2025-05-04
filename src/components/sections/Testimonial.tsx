@@ -15,8 +15,8 @@ export const Testimonial = () => {
         </div>
         <div className="flex items-start gap-10 w-full max-w-3xl">
           <svg
-            width="32"
-            height="26"
+            width="22"
+            height="36"
             viewBox="0 0 32 26"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"

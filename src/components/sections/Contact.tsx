@@ -17,77 +17,80 @@ export const Contact = () => {
   };
 
   return (
-    <section className="flex justify-between items-start mt-[50px] p-10 max-md:flex-col max-md:items-center">
-      <h2 className="text-8xl font-bold text-black max-sm:text-7xl">
-        Get in touch.
-      </h2>
-
-      <div className="flex flex-col gap-5 max-md:items-center">
-        <div className="flex flex-col">
-          <h3 className="text-xl text-[rgba(255,217,95,1)]">Working Mail</h3>
-          <p className="text-xl font-light text-black">project@fixitbro.com</p>
+    <section className="max-w-5xl mx-auto mt-[50px] px-4 mb-16">
+      <div className="flex flex-col md:flex-row md:items-start gap-24">
+        {/* Left: Title and Form */}
+        <div className="flex-1">
+          <h2 className="text-7xl font-bold text-black mb-18 text-left">
+            Get in touch.
+          </h2>
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="bg-white rounded-xl shadow-[1px_25px_31px_1px_#00000024] p-8 flex flex-col gap-5"
+          >
+            <div>
+              <label className="text-base text-gray-900">Name</label>
+              <p className="text-sm text-gray-400 mb-1">
+                We encourage our team to fearlessly challenge conventions and pioneer new paths.
+              </p>
+              <input
+                {...register("firstName")}
+                placeholder="First Name"
+                className="border text-gray-400 p-2.5 rounded-md border-gray-200 w-full mb-2"
+              />
+            </div>
+            <div>
+              <label className="text-base text-gray-900">Surname</label>
+              <input
+                {...register("lastName")}
+                placeholder="Last Name"
+                className="border text-gray-400 p-2.5 rounded-md border-gray-200 w-full"
+              />
+            </div>
+            <div>
+              <label className="text-base text-gray-900">Email</label>
+              <input
+                {...register("email")}
+                type="email"
+                placeholder="You@email.com"
+                className="border text-gray-400 p-2.5 rounded-md border-gray-200 w-full"
+              />
+            </div>
+            <div>
+              <label className="text-base text-gray-900">Message</label>
+              <textarea
+                {...register("message")}
+                placeholder="Hello."
+                className="border text-gray-400 p-2.5 rounded-md border-gray-200 w-full h-20"
+              />
+            </div>
+            <button
+              type="submit"
+              className="bg-black text-white py-2.5 rounded-md mt-2"
+            >
+              Submit
+            </button>
+          </form>
         </div>
-        <div className="flex flex-col">
-          <h3 className="text-xl text-[rgba(255,217,95,1)]">Office Address</h3>
-          <p className="text-xl font-light text-black">
-            Claro M. Recto Avenue, Lapasan 9000 Cagayan de Oro City, Philippines
-          </p>
-        </div>
-        <div className="flex flex-col">
-          <h3 className="text-xl text-[rgba(255,217,95,1)]">Office Phone</h3>
-          <p className="text-xl font-light text-black">+63 912 432 2134</p>
+        {/* Right: Contact Info */}
+        <div className="flex flex-col gap-8 min-w-[220px] md:pt-44">
+          <div>
+            <h3 className="text-lg text-[#FFD95F] font-semibold">Working Mail</h3>
+            <p className="text-base text-black">project@fixitbro.com</p>
+          </div>
+          <div>
+            <h3 className="text-lg text-[#FFD95F] font-semibold">Office Address</h3>
+            <p className="text-base text-black">
+              Claro M. Recto Avenue, Lapasan<br />
+              9000 Cagayan de Oro City, Philippines
+            </p>
+          </div>
+          <div>
+            <h3 className="text-lg text-[#FFD95F] font-semibold">Office Phone</h3>
+            <p className="text-base text-black">+63 912 432 2134</p>
+          </div>
         </div>
       </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-[5px]">
-          <label className="text-base text-[rgba(30,30,30,1)]">Name</label>
-          <p className="text-base text-[rgba(117,117,117,1)]">
-            We encourage our team to fearlessly challenge conventions and
-            pioneer new paths.
-          </p>
-          <input
-            {...register("firstName")}
-            placeholder="First Name"
-            className="border text-[rgba(179,179,179,1)] p-2.5 rounded-[5px] border-solid border-[rgba(217,217,217,1)]"
-          />
-        </div>
-
-        <div className="flex flex-col gap-[5px]">
-          <label className="text-base text-[rgba(30,30,30,1)]">Surname</label>
-          <input
-            {...register("lastName")}
-            placeholder="Last Name"
-            className="border text-[rgba(179,179,179,1)] p-2.5 rounded-[5px] border-solid border-[rgba(217,217,217,1)]"
-          />
-        </div>
-
-        <div className="flex flex-col gap-[5px]">
-          <label className="text-base text-[rgba(30,30,30,1)]">Email</label>
-          <input
-            {...register("email")}
-            type="email"
-            placeholder="You@email.com"
-            className="border text-[rgba(179,179,179,1)] p-2.5 rounded-[5px] border-solid border-[rgba(217,217,217,1)]"
-          />
-        </div>
-
-        <div className="flex flex-col gap-[5px]">
-          <label className="text-base text-[rgba(30,30,30,1)]">Message</label>
-          <textarea
-            {...register("message")}
-            placeholder="Hello."
-            className="border text-[rgba(179,179,179,1)] p-2.5 rounded-[5px] border-solid border-[rgba(217,217,217,1)] h-20"
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="text-neutral-100 text-center bg-[color:var(--sds-color-background-brand-default)] px-5 py-2.5 rounded-[5px] hover:opacity-90 transition-opacity"
-        >
-          Submit
-        </button>
-      </form>
     </section>
   );
 };

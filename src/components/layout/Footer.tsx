@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 
 export const Footer = () => {
   return (
-    <footer className="flex items-center justify-between bg-[#FBFFE4] p-10 max-md:flex-col max-md:items-center max-sm:p-5">
+    <footer className="flex flex-col items-start bg-[#FBFFE4] px-12 py-10 max-md:px-6 max-md:py-6">
       <Link to="/">
-        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/e2182b28976586a6e7ea978b4f05e3e9ebc5dbe1?placeholderIfAbsent=true" className="w-[116px] h-[57px]" alt="FixItBro Logo" />
+        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/e2182b28976586a6e7ea978b4f05e3e9ebc5dbe1?placeholderIfAbsent=true" className="w-[116px] h-[57px] mb-4" alt="FixItBro Logo" />
       </Link>
 
-      <nav className="flex gap-6">
+      <nav className="flex gap-6 mb-4">
         <Link
           to="/about"
           className="text-base text-black hover:text-opacity-80"
