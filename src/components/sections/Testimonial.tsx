@@ -2,26 +2,18 @@ import React from "react";
 
 export const Testimonial = () => {
   return (
-    <section className="flex items-center gap-5 bg-white mt-[50px] p-10">
+    <section className="bg-white mt-[50px] p-9 max-w-3xl mx-auto px-1">
       <div className="flex items-center gap-5">
-        <div className="flex-shrink-0">
-          <svg
-            width="280"
-            height="56"
-            viewBox="0 0 280 56"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <circle cx="28" cy="28" r="28" fill="#E5E7EB" />
-            <text x="72" y="24" fill="#111827" className="text-lg font-bold">
-              Tyson Restituto
-            </text>
-            <text x="72" y="47" fill="#374151" className="text-sm">
-              Customer
-            </text>
-          </svg>
+        <div className="flex flex-col items-start mr-8 min-w-[100px]">
+          <img
+            src="https://randomuser.me/api/portraits/men/32.jpg"
+            alt="Tyson Restituto"
+            className="w-14 h-14 rounded-full mb-2"
+          />
+          <div className="font-bold text-base text-gray-900 mb-1">Tyson Restituto</div>
+          <div className="text-sm text-gray-500">Customer</div>
         </div>
-        <div className="flex items-start gap-2.5">
+        <div className="flex items-start gap-10 w-full max-w-3xl">
           <svg
             width="32"
             height="26"
@@ -36,7 +28,7 @@ export const Testimonial = () => {
               fill="#495E57"
             />
           </svg>
-          <blockquote className="text-lg text-gray-900 leading-7">
+          <blockquote className="text-lg text-gray-900 leading-7 flex-1">
             We had an incredible experience working with FixItBro and were
             impressed they made such a big difference in only three weeks. Our
             team is so grateful for the wonderful improvements they made and

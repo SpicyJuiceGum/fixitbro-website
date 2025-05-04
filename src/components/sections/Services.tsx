@@ -8,7 +8,7 @@ export const Services = () => {
       image: "https://cdn.builder.io/api/v1/image/assets/TEMP/83b73e0bab97db16eb10d557a48d88cddb0715a3?placeholderIfAbsent=true",
       title: "Carpentry",
       description:
-        "Skilled woodwork and repairs, from furniture fixes to home improvements.",
+        "Skilled woodwork and repairs, fixes to home improvements.",
       link: "/services/carpentry",
     },
     {
@@ -28,18 +28,18 @@ export const Services = () => {
   ];
 
   return (
-    <section className="text-center mt-[50px]">
-      <div className="flex justify-center gap-5 mt-[30px] max-md:flex-col max-md:items-center">
+    <section className="text-center mt-[5px]">
+      <div className="flex justify-center gap-10 mt-[30px] max-md:flex-col max-md:items-center">
         {services.map((service, index) => (
-          <ServiceCard key={index} {...service} />
+          <ServiceCard
+            key={index}
+            image={service.image}
+            title={service.title}
+            description={service.description}
+            link={service.link}
+          />
         ))}
       </div>
-      <Link
-        to="/services"
-        className="inline-block text-black bg-[#EEEAEA] mt-5 px-5 py-2.5 rounded-xl hover:bg-opacity-90 transition-colors"
-      >
-        See available services
-      </Link>
     </section>
   );
 };

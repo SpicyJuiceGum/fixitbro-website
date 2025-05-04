@@ -11,7 +11,7 @@ export const Hero = () => {
           alt="Hero Image"
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="text-[82px] font-black text-white mt-5 max-md:text-[64px] max-sm:text-5xl drop-shadow-lg">
+          <div className="text-[82px] font-black text-white mt-5 max-md:text-[64px] max-sm:text-5xl drop-shadow-2xl">
             Bringing Home Repair Services Closer to You
           </div>
           <Link
@@ -28,6 +28,9 @@ export const Hero = () => {
         </div>
         <div className="text-xl font-light text-black max-w-2xl text-center mt-2 mb-8">
           Reliable Home Repairs, Just a Click Away. Your Trusted Home Service Starts Here.
+        </div>
+        <div className="inline-block bg-gray-100 text-black-500 text-base font-medium px-5 py-2.5 rounded-xl select-none cursor-default mb-8">
+          See available services
         </div>
       </div>
     </section>
