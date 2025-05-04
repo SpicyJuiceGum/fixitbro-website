@@ -29,9 +29,6 @@ export const Services = () => {
 
   return (
     <section className="text-center mt-[50px]">
-      <h2 className="text-[56px] font-bold text-black max-sm:text-[40px]">
-        Services for All Your Needs.
-      </h2>
       <div className="flex justify-center gap-5 mt-[30px] max-md:flex-col max-md:items-center">
         {services.map((service, index) => (
           <ServiceCard key={index} {...service} />

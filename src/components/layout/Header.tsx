@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 
 export const Header = () => {
   return (
-    <header className="flex items-center justify-between shadow-md bg-white px-8 py-4">
+    <header className="relative shadow-2xl bg-white px-10 py-10 flex items-center justify-between">
       {/* Logo - Left */}
-      <div className="flex-shrink-0">
+      <div className="flex-shrink-0 absolute left-8 top-1/2 -translate-y-1/2">
         <Link to="/">
           <img 
             src="https://cdn.builder.io/api/v1/image/assets/TEMP/bd3fb6f936e8cd5d0beb9aef038d429e14df625a?placeholderIfAbsent=true" 
@@ -16,7 +16,7 @@ export const Header = () => {
       </div>
 
       {/* Navigation - Center */}
-      <nav className="flex items-center justify-center gap-8 flex-1">
+      <nav className="flex items-center justify-center gap-8 mx-auto">
         <Link to="/services" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
           Our Services
         </Link>
@@ -32,7 +32,7 @@ export const Header = () => {
       </nav>
 
       {/* Right Section */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 absolute right-8 top-1/2 -translate-y-1/2">
         <Link
           to="/join"
           className="text-white text-lg bg-[#495E57] px-6 py-2.5 rounded-full hover:bg-opacity-90 transition-colors"
