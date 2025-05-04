@@ -22,22 +22,7 @@ export const Hero = () => {
       >
         Book an appointment
       </Link>
-      <div className="absolute left-1/2 transform -translate-x-1/2 top-[90%]">
-        <svg
-          width="73"
-          height="74"
-          viewBox="0 0 73 74"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <ellipse cx="36.5" cy="37" rx="36.5" ry="37" fill="#FBFFE4" />
-          <path
-            d="M54.3008 37.0586L25.7006 25.7006"
-            stroke="#B3B3B3"
-            strokeWidth="2"
-          />
-        </svg>
-      </div>
+      
     </section>
   );
 };
