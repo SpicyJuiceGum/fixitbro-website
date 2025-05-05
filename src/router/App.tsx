@@ -15,7 +15,6 @@ import Careers from '../landing/pages/Careers';
 import Help from '../landing/pages/Help';
 import Privacy from '../landing/pages/Privacy';
 import Reviews from '../landing/pages/Reviews';
-import Dashboard from '../landing/pages/Dashboard';
 import WorkerApplication from '../landing/pages/WorkerApplication';
 
 const queryClient = new QueryClient();
@@ -38,7 +37,6 @@ const App = () => (
           <Route path="/help" element={<Help />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/reviews" element={<Reviews />} />
-          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/worker-application" element={<WorkerApplication />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
