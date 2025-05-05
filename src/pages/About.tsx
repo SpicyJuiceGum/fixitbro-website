@@ -7,7 +7,7 @@ const About = () => {
   return (
     <div className="w-full bg-white text-black">
       <Header />
-      <main className="bg-white px-4 md:px-16 lg:px-32 py-16 space-y-32">
+      <main className="px-4 md:px-16 lg:px-32 py-16 space-y-32 pt-120">
          {/* Meet Our Team */}
          <section className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-24">
           <div className="flex-1 text-center space-y-6">
@@ -41,7 +41,7 @@ const About = () => {
         {/* Revenue and Mission Side by Side */}
         <section className="flex flex-col lg:flex-row gap-8 items-stretch">
           {/* Revenue & Service Fees */}
-          <div className="flex-1 bg-amber-300 rounded-[3rem] p-10 text-center space-y-6 shadow-md">
+          <div className="flex-1 bg-amber-300 rounded-[3rem] p-10 text-center space-y-6 shadow-2xl">
             <h3 className="text-6xl font-bold text-black">5%</h3>
             <p className="text-lg font-light text-black">
               Revenue & Service Fees
@@ -54,7 +54,7 @@ const About = () => {
           </div>
 
           {/* Our Mission */}
-          <div className="flex-1 flex flex-col items-center justify-center space-y-8 bg-white rounded-[3rem] p-10 shadow-md">
+          <div className="flex-1 flex flex-col items-center justify-center space-y-8 bg-white rounded-[3rem] p-10 shadow-2xl">
             <h2 className="text-4xl font-black text-black text-center">
               Our Mission
             </h2>
