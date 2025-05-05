@@ -11,7 +11,7 @@ export const Hero = () => {
           alt="Hero Image"
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="text-[82px] font-black text-white mt-5 max-md:text-[64px] max-sm:text-5xl drop-shadow-2xl">
+          <div className="text-[82px] font-black text-[#FFD95F] mt-5 max-md:text-[64px] max-sm:text-5xl drop-shadow-2xl">
             Bringing Home Repair Services Closer to You
           </div>
           <Link

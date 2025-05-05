@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export const Header = () => {
   return (
-    <header className="flex items-center justify-between shadow-md bg-white px-8 py-4">
+    <header className="flex items-center justify-between shadow-2xl bg-white px-8 py-4">
       {/* Logo - Left */}
       <div className="flex-shrink-0">
         <Link to="/">

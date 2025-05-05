@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import './SignUpForm.css';
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Link } from 'react-router-dom';
 
 interface FormData {
   firstName: string;
@@ -29,126 +32,130 @@ const SignUpForm: React.FC = () => {
   };
 
   return (
-    <section className="signup-container">
-      <div className="signup-card">
-        <header className="signup-header">
-          <h1 className="signup-title">Create an Account</h1>
-          <div className="login-link-container">
-            <p className="login-text">
-              Already have an account? <a href="#" className="login-link">Log in</a>
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <section className="signup-container flex-grow">
+        <div className="signup-card">
+          <header className="signup-header">
+            <h1 className="signup-title">Create an Account</h1>
+            <div className="login-link-container">
+              <p className="login-text">
+                Already have an account? <Link to="/login" className="login-link">Log in</Link>
+              </p>
+            </div>
+          </header>
+
+          <div className="divider">
+            <span className="divider-text">OR</span>
+          </div>
+
+          <div className="worker-link-container text-center">
+            <p className="worker-text">
+              Got a worker account? <Link to="/worker-application" className="worker-link">Proceed here</Link>
             </p>
           </div>
-        </header>
 
-        <div className="divider">
-          <span className="divider-text">OR</span>
+          <form onSubmit={handleSubmit} className="signup-form">
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="firstName" className="form-label">Given Name</label>
+                <input
+                  type="text"
+                  id="firstName"
+                  name="firstName"
+                  value={formData.firstName}
+                  onChange={handleChange}
+                  className="form-input"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="lastName" className="form-label">Last Name</label>
+                <input
+                  type="text"
+                  id="lastName"
+                  name="lastName"
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  className="form-input"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="email" className="form-label">Email Address</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                className="form-input"
+                required
+              />
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="password" className="form-label">Password</label>
+                <input
+                  type="password"
+                  id="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="form-input"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="confirmPassword" className="form-label">Confirm your Password</label>
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  className="form-input"
+                  required
+                />
+              </div>
+            </div>
+
+            <p className="password-hint">
+              Use 8 or more characters with a mix of letters, numbers & symbols
+            </p>
+
+            <p className="terms-text">
+              By creating an account, you agree to the{' '}
+              <a href="#" className="terms-link">Terms and Conditions</a> and{' '}
+              <a href="#" className="terms-link">Privacy Policy</a>.
+            </p>
+
+            <button type="submit" className="signup-button">Sign Up</button>
+
+            <div className="divider-container">
+              <div className="divider-line"></div>
+              <span className="divider-text">OR</span>
+              <div className="divider-line"></div>
+            </div>
+
+            <button type="button" className="google-button">
+              <img
+                src="https://codia-f2c.s3.us-west-1.amazonaws.com/image/2025-05-04/G1A26BdqqT.png"
+                alt="Google logo"
+                className="google-icon"
+              />
+              <span>Sign up with your Google Account</span>
+            </button>
+          </form>
         </div>
-
-        <div className="worker-link-container">
-          <p className="worker-text">
-            Got a worker account? <a href="#" className="worker-link">Proceed here</a>
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="signup-form">
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="firstName" className="form-label">Given Name</label>
-              <input
-                type="text"
-                id="firstName"
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                className="form-input"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="lastName" className="form-label">Last Name</label>
-              <input
-                type="text"
-                id="lastName"
-                name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                className="form-input"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="email" className="form-label">Email Address</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="form-input"
-              required
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="password" className="form-label">Password</label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                className="form-input"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="confirmPassword" className="form-label">Confirm your Password</label>
-              <input
-                type="password"
-                id="confirmPassword"
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="form-input"
-                required
-              />
-            </div>
-          </div>
-
-          <p className="password-hint">
-            Use 8 or more characters with a mix of letters, numbers & symbols
-          </p>
-
-          <p className="terms-text">
-            By creating an account, you agree to the{' '}
-            <a href="#" className="terms-link">Terms and Conditions</a> and{' '}
-            <a href="#" className="terms-link">Privacy Policy</a>.
-          </p>
-
-          <button type="submit" className="signup-button">Sign Up</button>
-
-          <div className="divider-container">
-            <div className="divider-line"></div>
-            <span className="divider-text">OR</span>
-            <div className="divider-line"></div>
-          </div>
-
-          <button type="button" className="google-button">
-            <img
-              src="https://codia-f2c.s3.us-west-1.amazonaws.com/image/2025-05-04/G1A26BdqqT.png"
-              alt="Google logo"
-              className="google-icon"
-            />
-            <span>Sign up with your Google Account</span>
-          </button>
-        </form>
-      </div>
-    </section>
+      </section>
+      <Footer />
+    </div>
   );
 };
 
