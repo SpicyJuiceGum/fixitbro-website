@@ -1,6 +1,5 @@
-import React from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 import { Link } from "react-router-dom";
 
 const services = [
@@ -27,7 +26,7 @@ const services = [
 const OurServices = () => {
   return (
     <div className="w-full bg-white text-black">
-      <Header />
+      <Navbar />
       {/* Hero Section */}
       <section className="pt-32 px-6 text-center max-w-3xl mx-auto">
         <h1 className="text-6xl font-black leading-tight mb-6">

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 
 const WorkerApplication: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -24,7 +24,7 @@ const WorkerApplication: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <div className="z-10">
-        <Header />
+        <Navbar />
       </div>
       <section className="flex-grow flex items-center justify-center py-12 px-4 bg-white">
         <div className="w-full max-w-xl bg-white rounded-[3rem] shadow-xl p-10 flex flex-col items-center relative">

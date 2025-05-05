@@ -1,10 +1,9 @@
-import React from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Hero } from "@/components/sections/Hero";
-import { Services } from "@/components/sections/Services";
-import { Testimonial } from "@/components/sections/Testimonial";
-import { Contact } from "@/components/sections/Contact";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
+import { Hero } from "@/landing/sections/Hero";
+import { Services } from "@/landing/sections/Services";
+import { Testimonial } from "@/landing/sections/Testimonial";
+import { Contact } from "@/landing/sections/Contact";
 
 const Index = () => {
   return (
@@ -15,7 +14,7 @@ const Index = () => {
       />
 
       <div className="min-h-screen flex flex-col">
-        <Header />
+        <Navbar />
 
         <main className="flex-grow">
           <Hero />
