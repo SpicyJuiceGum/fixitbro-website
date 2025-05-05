@@ -8,19 +8,19 @@ const services = [
     title: "Carpentry",
     description:
       "Skilled woodwork and repairs, from furniture fixes to home improvements.",
-    image: "/images/carpentry.jpg",
+    image: "carpentry.jpg",
   },
   {
     title: "Technician",
     description:
       "Expert troubleshooting and repair for electrical and electronic appliances.",
-    image: "/images/technician.jpg",
+    image: "technician.jpg",
   },
   {
     title: "Plumbing",
     description:
       "Reliable pipe installation, leak repairs, and drainage solutions.",
-    image: "/images/plumbing.jpg",
+    image: "plumbing.jpg",
   },
 ];
 
@@ -33,7 +33,7 @@ const OurServices = () => {
         <h1 className="text-6xl font-black leading-tight mb-6">
           Select a Service to Get Started
         </h1>
-        <p className="text-[25px] font-light">
+        <p className="text-[24px] font-light">
           Choose the right expert for your home repair needs. Whether it's
           woodwork, electrical fixes, or plumbing solutions, our skilled
           professionals are ready to help.
@@ -69,13 +69,11 @@ const OurServices = () => {
               >
                 <span className="text-sm text-gray-600">Get the service</span>
                 <svg
-                  width="17"
-                  height="17"
+                  width="20"
+                  height="19"
                   viewBox="0 0 17 17"
                   fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="rotate-180"
-                >
+                  xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M8.5 0L7.09 1.41L12.67 7H0V9H12.67L7.09 14.59L8.5 16L16 8.5L8.5 0Z"
                     fill="#666666"
