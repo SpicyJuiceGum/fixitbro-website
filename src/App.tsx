@@ -9,6 +9,8 @@ import About from "./pages/About";
 import SignUpPage from './pages/SignUpPage';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
+import WorkerApplication from './pages/WorkerApplication';
+import WorkerLogin from './pages/WorkerLogin';
 
 const queryClient = new QueryClient();
 
@@ -24,6 +26,8 @@ const App = () => (
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/worker-application" element={<WorkerApplication />} />
+          <Route path="/worker-login" element={<WorkerLogin />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
