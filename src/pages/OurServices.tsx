@@ -8,25 +8,25 @@ const services = [
     title: "Carpentry",
     description:
       "Skilled woodwork and repairs, from furniture fixes to home improvements.",
-    image: "https://placehold.co/315x329",
+    image: "/images/carpentry.jpg",
   },
   {
     title: "Technician",
     description:
       "Expert troubleshooting and repair for electrical and electronic appliances.",
-    image: "https://placehold.co/315x329",
+    image: "/images/technician.jpg",
   },
   {
     title: "Plumbing",
     description:
       "Reliable pipe installation, leak repairs, and drainage solutions.",
-    image: "https://placehold.co/315x329",
+    image: "/images/plumbing.jpg",
   },
 ];
 
 const OurServices = () => {
   return (
-    <div className="w-full bg-white text-black font-['Inter']">
+    <div className="w-full bg-white text-black">
       <Header />
       {/* Hero Section */}
       <section className="pt-32 px-6 text-center max-w-3xl mx-auto">
@@ -51,22 +51,37 @@ const OurServices = () => {
               src={service.image}
               alt={service.title}
               className="w-80 h-80 object-cover rounded-[40px]"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.src = "https://via.placeholder.com/315x329?text=Service+Image";
+              }}
             />
-            <div className="text-2xl mt-4 font-normal text-center">
+            <div className="text-3xl mt-4 font-bold text-center">
               {service.title}
             </div>
             <p className="text-base font-light mt-2 mb-4 text-center px-4">
               {service.description}
             </p>
             <div className="flex justify-center mb-4">
-              <button className="flex items-center gap-2 bg-lime-50 px-4 py-2 rounded-2xl shadow">
+              <Link
+                to="/signup"
+                className="flex items-center gap-2 bg-lime-50 px-4 py-2 rounded-2xl shadow hover:bg-lime-100 transition-colors"
+              >
                 <span className="text-sm text-gray-600">Get the service</span>
-                <img
-                  src="https://placehold.co/17x17"
-                  alt="arrow"
-                  className="rotate-180 w-4 h-4"
-                />
-              </button>
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 17 17"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="rotate-180"
+                >
+                  <path
+                    d="M8.5 0L7.09 1.41L12.67 7H0V9H12.67L7.09 14.59L8.5 16L16 8.5L8.5 0Z"
+                    fill="#666666"
+                  />
+                </svg>
+              </Link>
             </div>
           </div>
         ))}

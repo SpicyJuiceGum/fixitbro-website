@@ -29,7 +29,7 @@ export const Services = () => {
 
   return (
     <section className="text-center mt-[5px]">
-      <div className="flex justify-center gap-10 mt-[30px] max-md:flex-col max-md:items-center">
+      <div className="flex justify-center gap-40 mt-[50px] max-md:flex-col max-md:items-center">
         {services.map((service, index) => (
           <ServiceCard
             key={index}
