@@ -17,7 +17,7 @@ export const Header = () => {
 
       {/* Navigation - Center */}
       <nav className="flex items-center justify-center gap-8 flex-1">
-        <Link to="/services" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
+        <Link to="/our-services" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
           Our Services
         </Link>
         <Link to="/reviews" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
