@@ -1,12 +1,12 @@
 import React from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 import { Link } from "react-router-dom";
 
 const About = () => {
   return (
     <div className="w-full bg-white text-black">
-      <Header />
+      <Navbar />
       <main className="bg-white px-4 md:px-16 lg:px-32 py-16 space-y-32">
          {/* Meet Our Team */}
          <section className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-24">

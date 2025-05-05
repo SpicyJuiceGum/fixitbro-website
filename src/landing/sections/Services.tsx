@@ -1,5 +1,5 @@
 import React from "react";
-import { ServiceCard } from "../ui/ServiceCard";
+import { ServiceCard } from "../../components/ui/ServiceCard";
 import { Link } from "react-router-dom";
 
 export const Services = () => {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './SignUpForm.css';
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 import { Link } from 'react-router-dom';
 
 interface FormData {
@@ -33,7 +33,7 @@ const SignUpForm: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
+      <Navbar />
       <section className="signup-container flex-grow">
         <div className="signup-card">
           <header className="signup-header">

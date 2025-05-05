@@ -1,7 +1,6 @@
 
-import React from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 import { CheckCircle } from "lucide-react";
 
 const Features = () => {
@@ -50,7 +49,7 @@ const Features = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
+      <Navbar />
 
       <main className="flex-grow px-5 py-16 bg-white">
         <div className="container mx-auto max-w-6xl">

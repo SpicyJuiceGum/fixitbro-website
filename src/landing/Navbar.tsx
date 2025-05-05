@@ -1,7 +1,6 @@
-import React from "react";
 import { Link } from "react-router-dom";
 
-export const Header = () => {
+export const Navbar = () => {
   return (
     <header className="flex items-center justify-between shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-1px_rgba(0,0,0,0.06)] bg-white px-8 py-4 sticky top-0 z-50">
       {/* Logo - Left */}

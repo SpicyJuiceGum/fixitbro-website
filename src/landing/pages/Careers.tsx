@@ -1,7 +1,7 @@
 
 import React from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 
 const Careers = () => {
   const openPositions = [
@@ -45,7 +45,7 @@ const Careers = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
+      <Navbar />
 
       <main className="flex-grow px-5 py-16">
         <div className="container mx-auto max-w-5xl">
