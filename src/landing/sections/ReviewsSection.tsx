@@ -1,11 +1,11 @@
 import React from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/landing/Navbar";
+import { Footer } from "@/landing/sections/Footer";
 
 export const ReviewsSection = () => {
   return (
     <div className="w-full bg-white text-black">
-      <Header />
+      <Navbar />
       <main className="pt-12 pb-16">
         {/* Top Section: Real Stories from Real Customers */}
         <div className="w-full bg-[#FBFFE4] flex flex-col items-center py-16 px-4">
