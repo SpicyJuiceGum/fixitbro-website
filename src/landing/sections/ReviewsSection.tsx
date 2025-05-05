@@ -19,7 +19,7 @@ export const ReviewsSection = () => {
             {/* Company Testimonials */}
             <div className="flex flex-col md:flex-row gap-6 w-full z-10">
               {/* Review 1 */}
-              <div className="flex-1 bg-white rounded-lg shadow p-6 flex flex-col gap-4">
+              <div className="flex-1 bg-white rounded-[24px] shadow p-6 flex flex-col gap-4">
                 <div className="flex items-center gap-2">
                   <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="Floyd Miles" className="w-8 h-8 rounded-full object-cover" />
                   <span className="font-semibold text-gray-800">Floyd Miles</span>
@@ -31,7 +31,7 @@ export const ReviewsSection = () => {
                 </div>
               </div>
               {/* Review 2 */}
-              <div className="flex-1 bg-white rounded-lg shadow p-6 flex flex-col gap-4">
+              <div className="flex-1 bg-white rounded-[24px] shadow p-6 flex flex-col gap-4">
                 <div className="flex items-center gap-2">
                   <img src="https://randomuser.me/api/portraits/women/68.jpg" alt="Jane Cooper" className="w-8 h-8 rounded-full object-cover" />
                   <span className="font-semibold text-gray-800">Jane Cooper</span>
@@ -43,7 +43,7 @@ export const ReviewsSection = () => {
                 </div>
               </div>
               {/* Review 3 */}
-              <div className="flex-1 bg-white rounded-lg shadow p-6 flex flex-col gap-4">
+              <div className="flex-1 bg-white rounded-[24px] shadow p-6 flex flex-col gap-4">
                 <div className="flex items-center gap-2">
                   <img src="https://randomuser.me/api/portraits/men/33.jpg" alt="Kristin Watson" className="w-8 h-8 rounded-full object-cover" />
                   <span className="font-semibold text-gray-800">Kristin Watson</span>

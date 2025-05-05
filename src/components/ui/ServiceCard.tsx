@@ -22,7 +22,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
       <div className="flex-1" />
       <Link
         to={link}
-        className="inline-flex items-center text-[rgba(117,117,117,1)] bg-[#FBFFE4] mt-4 px-4 py-4 rounded-[14px] hover:bg-opacity-90 transition-colors border border-[#E6E6E6] shadow-[0_3px_10px_rgb(0,0,0,0.2)]"
+        className="inline-flex items-center bg-[#FFD95F] text-black font-bold mt-4 px-4 py-4 rounded-[14px] hover:bg-opacity-90 transition-colors shadow-[0_3px_10px_rgb(0,0,0,0.2)]"
         style={{ alignSelf: "flex-start" }}
       >
         Get the service

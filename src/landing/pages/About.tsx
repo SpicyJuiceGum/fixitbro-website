@@ -20,7 +20,7 @@ const About = () => {
             <img
               src="/fixitbro_team.jpg"
               alt="FixItBro Team"
-              className="w-full max-w-4xl h-[500px] rounded-[3rem] shadow-lg object-cover"
+              className="w-full max-w-4xl h-[500px] rounded-[24px] shadow-lg object-cover"
             />
             {/* Icons Section */}
             <div className="flex justify-center items-center gap-16 mt-8">
@@ -41,7 +41,7 @@ const About = () => {
         {/* Revenue and Mission Side by Side */}
         <section className="flex flex-col lg:flex-row gap-8 items-stretch">
           {/* Revenue & Service Fees */}
-          <div className="flex-1 bg-amber-300 rounded-[3rem] p-10 text-center space-y-6 shadow-2xl">
+          <div className="flex-1 bg-amber-300 rounded-[24px] p-10 text-center space-y-6 shadow-2xl">
             <h3 className="text-6xl font-bold text-black">5%</h3>
             <p className="text-lg font-light text-black">
               Revenue & Service Fees
@@ -54,7 +54,7 @@ const About = () => {
           </div>
 
           {/* Our Mission */}
-          <div className="flex-1 flex flex-col items-center justify-center space-y-8 bg-white rounded-[3rem] p-10 shadow-2xl">
+          <div className="flex-1 flex flex-col items-center justify-center space-y-8 bg-white rounded-[24px] p-10 shadow-2xl">
             <h2 className="text-4xl font-black text-black text-center">
               Our Mission
             </h2>

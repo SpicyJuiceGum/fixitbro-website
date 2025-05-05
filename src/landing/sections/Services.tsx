@@ -1,6 +1,4 @@
-import React from "react";
 import { ServiceCard } from "../../components/ui/ServiceCard";
-import { Link } from "react-router-dom";
 
 export const Services = () => {
   const services = [
@@ -28,8 +26,8 @@ export const Services = () => {
   ];
 
   return (
-    <section className="text-center mt-[5px]">
-      <div className="flex justify-center gap-40 mt-[50px] max-md:flex-col max-md:items-center">
+    <section className="text-center mt-[5px] mb-10 rounded-[40px]">
+      <div className="flex justify-center gap-10 mt-[50px] max-md:flex-col max-md:items-center rounded-[40px]">
         {services.map((service, index) => (
           <ServiceCard
             key={index}

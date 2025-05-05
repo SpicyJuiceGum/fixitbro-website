@@ -28,8 +28,8 @@ const OurServices = () => {
     <div className="w-full bg-white text-black">
       <Navbar />
       {/* Hero Section */}
-      <section className="pt-32 px-6 text-center max-w-3xl mx-auto">
-        <h1 className="text-6xl font-black leading-tight mb-6">
+      <section className="pt-20 px-6 text-center max-w-3xl mx-auto">
+        <h1 className="text-6xl font-black leading-tight mb-4">
           Select a Service to Get Started
         </h1>
         <p className="text-[24px] font-light">
@@ -44,12 +44,14 @@ const OurServices = () => {
         {services.map((service, index) => (
           <div
             key={index}
-            className="w-80 bg-white rounded-[40px] shadow-md relative"
+            className={`w-80 rounded-[24px] shadow-md relative ${
+              index === 0 ? 'bg-[#FFD95F]' : index === 1 ? 'bg-[#495E57] text-white' : 'bg-[#FBFFE4]'
+            }`}
           >
             <img
               src={service.image}
               alt={service.title}
-              className="w-80 h-80 object-cover rounded-[40px]"
+              className="w-80 h-80 object-cover rounded-[24px]"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
                 target.src = "https://via.placeholder.com/315x329?text=Service+Image";
@@ -64,9 +66,13 @@ const OurServices = () => {
             <div className="flex justify-center mb-4">
               <Link
                 to="/signup"
-                className="flex items-center gap-2 bg-lime-50 px-4 py-2 rounded-2xl shadow hover:bg-lime-100 transition-colors"
+                className={`flex items-center gap-2 px-4 py-2 rounded-2xl shadow font-bold transition-colors
+                  ${index === 0 ? 'bg-[#495E57] text-white hover:bg-[#3a4844]' :
+                    index === 1 ? 'bg-[#FFD95F] text-black hover:bg-yellow-300' :
+                    'bg-[#495E57] text-white hover:bg-[#3a4844]'}
+                `}
               >
-                <span className="text-sm text-gray-600">Get the service</span>
+                <span className="text-sm">Get the service</span>
                 <svg
                   width="20"
                   height="19"
