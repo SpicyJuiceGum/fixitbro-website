@@ -14,40 +14,40 @@ export const ReviewsSection = () => {
           <p className="text-lg text-gray-700 mb-8 z-10">Get inspired by these stories.</p>
           {/* Company Testimonials */}
           <div className="flex flex-col md:flex-row gap-6 w-full z-10">
-            {/* HubSpot */}
+            {/* Review 1 */}
             <div className="flex-1 bg-white rounded-lg shadow p-6 flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <img src="https://cdn-icons-png.flaticon.com/512/5968/5968885.png" alt="HubSpot" className="w-8 h-8" />
-                <span className="font-semibold text-gray-800">HubSpot</span>
+                <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="Floyd Miles" className="w-8 h-8 rounded-full object-cover" />
+                <span className="font-semibold text-gray-800">Floyd Miles</span>
               </div>
-              <p className="text-gray-700 text-base">To quickly start my startup landing page design, I was looking for a landing page UI kit. Landify is one of the best landing page UI kits I have come across. It's so flexible, well organized and easily editable.</p>
+              <p className="text-gray-700 text-base">FixItBro made it so easy to find a reliable plumber for my home. The booking process was smooth, and the service was top-notch. I highly recommend FixItBro to anyone needing quick home repairs!</p>
               <div>
                 <span className="font-bold text-gray-900">Floyd Miles</span>
-                <span className="block text-sm text-gray-500">Vice President, GoPro</span>
+                <span className="block text-sm text-gray-500">Homeowner, Cagayan de Oro</span>
               </div>
             </div>
-            {/* Airbnb */}
+            {/* Review 2 */}
             <div className="flex-1 bg-white rounded-lg shadow p-6 flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <img src="https://cdn-icons-png.flaticon.com/512/2111/2111320.png" alt="Airbnb" className="w-8 h-8" />
-                <span className="font-semibold text-gray-800">airbnb</span>
+                <img src="https://randomuser.me/api/portraits/women/68.jpg" alt="Jane Cooper" className="w-8 h-8 rounded-full object-cover" />
+                <span className="font-semibold text-gray-800">Jane Cooper</span>
               </div>
-              <p className="text-gray-700 text-base">I used landify and created a landing page for my startup within a week. The Landify UI Kit is simple and highly intuitive, so anyone can use it.</p>
+              <p className="text-gray-700 text-base">I was impressed by how fast FixItBro connected me with a skilled electrician. The worker was professional and fixed my issues efficiently. Will definitely use FixItBro again!</p>
               <div>
                 <span className="font-bold text-gray-900">Jane Cooper</span>
-                <span className="block text-sm text-gray-500">CEO, Airbnb</span>
+                <span className="block text-sm text-gray-500">Condo Owner, Cagayan de Oro</span>
               </div>
             </div>
-            {/* Strapi */}
+            {/* Review 3 */}
             <div className="flex-1 bg-white rounded-lg shadow p-6 flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <img src="https://cdn-icons-png.flaticon.com/512/5968/5968350.png" alt="Strapi" className="w-8 h-8" />
-                <span className="font-semibold text-gray-800">strapi</span>
+                <img src="https://randomuser.me/api/portraits/men/33.jpg" alt="Kristin Watson" className="w-8 h-8 rounded-full object-cover" />
+                <span className="font-semibold text-gray-800">Kristin Watson</span>
               </div>
-              <p className="text-gray-700 text-base">Landify saved our time in designing my company page.</p>
+              <p className="text-gray-700 text-base">The FixItBro platform is so convenient! I booked a carpenter for some home improvements, and the results were fantastic. Great service and friendly staff.</p>
               <div>
                 <span className="font-bold text-gray-900">Kristin Watson</span>
-                <span className="block text-sm text-gray-500">Co-Founder, Strapi</span>
+                <span className="block text-sm text-gray-500">Apartment Renter, Masterson Ave</span>
               </div>
             </div>
           </div>
