@@ -34,7 +34,7 @@ export const Header = () => {
       {/* Right Section */}
       <div className="flex items-center gap-4">
         <Link
-          to="/join"
+          to="/worker-application"
           className="text-white text-lg bg-[#495E57] px-6 py-2.5 rounded-full hover:bg-opacity-90 transition-colors"
         >
           Work with Us
