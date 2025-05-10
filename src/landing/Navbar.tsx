@@ -58,12 +58,6 @@ export const Navbar = () => {
 
       {/* Right Section */}
       <div className="flex items-center gap-4">
-        <Link
-          to="/join"
-          className="text-white text-base bg-[#495E57] px-5 py-2 rounded-full hover:bg-opacity-90 transition-colors"
-        >
-          Work with Us
-        </Link>
         {user ? (
           <div className="flex items-center gap-4">
             <span className="text-gray-700">Welcome, {user.email}</span>
@@ -78,40 +72,41 @@ export const Navbar = () => {
           <div className="flex items-center gap-4">
             <Link
               to="/login"
-              className="text-white text-base bg-[#FFD95F] px-5 py-2 rounded-full hover:bg-opacity-90 transition-colors"
+              className="flex items-center gap-2 text-black text-base bg-[#FFD95F] px-5 py-2 rounded-full hover:bg-opacity-90 transition-colors"
             >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="text-black"
+              >
+                <path
+                  d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM10 3C12.87 3 15.19 5.32 15.19 8.19C15.19 11.06 12.87 13.38 10 13.38C7.13 13.38 4.81 11.06 4.81 8.19C4.81 5.32 7.13 3 10 3ZM10 17.2C7.5 17.2 5.29 15.92 4 13.96C4.03 11.99 8 10.9 10 10.9C11.99 10.9 15.97 11.99 16 13.96C14.71 15.92 12.5 17.2 10 17.2Z"
+                  fill="currentColor"
+                />
+              </svg>
               Login
             </Link>
             <Link
               to="/signup"
-              aria-label="Sign Up"
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              className="flex items-center gap-2 text-black text-base bg-[#FFD95F] px-5 py-2 rounded-full hover:bg-opacity-90 transition-colors"
             >
               <svg
-                width="32"
-                height="32"
-                viewBox="0 0 35 35"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="text-gray-700"
+                className="text-black"
               >
-                <g clipPath="url(#clip0_471_11861)">
-                  <path
-                    d="M21.0322 18.5005H14.9677C13.9821 18.5016 13.0372 18.8937 12.3402 19.5907C11.6433 20.2876 11.2512 21.2326 11.25 22.2182V26.0005H24.75V22.2182C24.7488 21.2326 24.3567 20.2876 23.6598 19.5907C22.9628 18.8937 22.0179 18.5016 21.0322 18.5005Z"
-                    fill="currentColor"
-                  />
-                  <path
-                    d="M18 17C20.4853 17 22.5 14.9853 22.5 12.5C22.5 10.0147 20.4853 8 18 8C15.5147 8 13.5 10.0147 13.5 12.5C13.5 14.9853 15.5147 17 18 17Z"
-                    fill="currentColor"
-                  />
-                </g>
-                <circle cx="17.5" cy="17.5" r="17" stroke="currentColor" />
-                <defs>
-                  <clipPath id="clip0_471_11861">
-                    <rect width="18" height="18" fill="white" transform="translate(9 8)" />
-                  </clipPath>
-                </defs>
+                <path
+                  d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM15 11H11V15H9V11H5V9H9V5H11V9H15V11Z"
+                  fill="currentColor"
+                />
               </svg>
+              Create Account
             </Link>
           </div>
         )}

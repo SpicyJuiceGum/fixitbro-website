@@ -1,19 +1,63 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Navbar } from "@/landing/Navbar";
 import { Footer } from "@/landing/sections/Footer";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
+interface FormData {
+  email: string;
+  password: string;
+}
 
 const Login: React.FC = () => {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     email: "",
     password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const { signIn } = useAuth();
+  const { signIn, userProfile, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Debug logs for authentication state
+  useEffect(() => {
+    console.log('Auth State:', {
+      userProfile,
+      authLoading,
+      role: userProfile?.role
+    });
+  }, [userProfile, authLoading]);
+
+  // Handle redirection when userProfile changes
+  useEffect(() => {
+    const handleRedirection = async () => {
+      if (!authLoading && userProfile) {
+        console.log('Attempting redirection for role:', userProfile.role);
+        
+        switch (userProfile.role) {
+          case 'admin':
+            console.log('Redirecting to admin dashboard');
+            navigate('/admin-dashboard');
+            break;
+          case 'worker':
+            console.log('Redirecting to worker dashboard');
+            navigate('/worker-dashboard');
+            break;
+          case 'client':
+            console.log('Redirecting to client dashboard');
+            navigate('/client-dashboard');
+            break;
+          default:
+            console.log('Redirecting to default dashboard');
+            navigate('/dashboard');
+        }
+      }
+    };
+
+    handleRedirection();
+  }, [userProfile, authLoading, navigate]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -25,16 +69,27 @@ const Login: React.FC = () => {
     setIsLoading(true);
     
     try {
-      await signIn(formData.email, formData.password);
+      console.log('Attempting login...');
+      const result = await signIn(formData.email, formData.password);
+      console.log('Login successful:', result);
+      
       toast({
         title: "Success",
-        description: "You have been logged in successfully!",
+        description: "Logged in successfully!",
       });
-      navigate("/dashboard"); // Redirect to dashboard after successful login
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Login error:', error);
+      let errorMessage = "Failed to log in. Please try again.";
+      
+      if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password") {
+        errorMessage = "Invalid email or password.";
+      } else if (error.code === "auth/too-many-requests") {
+        errorMessage = "Too many failed attempts. Please try again later.";
+      }
+
       toast({
         title: "Error",
-        description: "Failed to log in. Please check your credentials.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -43,72 +98,55 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-[#EDEFEE]">
       <div className="z-10">
         <Navbar />
       </div>
-      <section className="flex-grow flex items-center justify-center py-12 px-4 bg-white">
-        <div className="w-full max-w-xl bg-white rounded-[3rem] shadow-xl p-10 flex flex-col items-center relative">
-          <h1 className="text-4xl font-bold text-center mb-2">Log in</h1>
-          <p className="text-lg font-light text-center mb-8">We're so excited to see you again!</p>
-          <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
+      <section className="flex-grow flex items-center justify-center py-8 px-4 bg-[#EDEFEE]">
+        <div className="w-full max-w-md bg-[#495E57] rounded-2xl shadow-lg p-8 flex flex-col items-center">
+          <h1 className="text-3xl font-bold text-center mb-1 text-white">Log in</h1>
+          <p className="text-base text-white text-center mb-6">Welcome back! Please enter your details</p>
+          <form onSubmit={handleSubmit} className="w-full flex flex-col gap-3">
             <div>
-              <label htmlFor="email" className="block text-gray-700 text-base mb-1">Email Address</label>
+              <label htmlFor="email" className="block text-white text-sm mb-1">Email Address</label>
               <input
                 type="email"
                 id="email"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-300"
+                className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
                 required
                 disabled={isLoading}
               />
             </div>
             <div>
-              <label htmlFor="password" className="block text-gray-700 text-base mb-1">Password</label>
+              <label htmlFor="password" className="block text-white text-sm mb-1">Password</label>
               <input
                 type="password"
                 id="password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-300"
+                className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
                 required
                 disabled={isLoading}
               />
             </div>
-            <div className="text-left mb-2">
-              <Link to="/forgot-password" className="text-base underline text-gray-800 hover:text-yellow-600">Forgot password?</Link>
+            <div className="text-right mb-2">
+              <Link to="/forgot-password" className="text-sm underline text-[#F4CE14] hover:text-[#EE9972]">Forgot password?</Link>
             </div>
-            <button 
-              type="submit" 
-              className="w-full bg-[#FFD95F] text-black rounded-full py-4 text-lg font-medium mt-2 hover:bg-opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            <button
+              type="submit"
               disabled={isLoading}
+              className="w-full bg-[#F4CE14] text-[#495E57] rounded-lg py-2.5 text-base font-medium hover:bg-[#EE9972] hover:text-white transition-colors"
             >
-              {isLoading ? "Logging in..." : "Log in"}
-            </button>
-            <div className="flex items-center my-4">
-              <div className="flex-grow border-t border-gray-300"></div>
-              <span className="mx-4 text-gray-500">OR</span>
-              <div className="flex-grow border-t border-gray-300"></div>
-            </div>
-            <button 
-              type="button" 
-              className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-full py-3 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isLoading}
-            >
-              <img
-                src="https://codia-f2c.s3.us-west-1.amazonaws.com/image/2025-05-04/G1A26BdqqT.png"
-                alt="Google logo"
-                className="w-6 h-6"
-              />
-              <span className="text-base">Continue with your Google Account</span>
+              {isLoading ? <LoadingSpinner /> : 'Log in'}
             </button>
           </form>
-          <div className="mt-8 text-center text-base">
+          <div className="mt-6 text-center text-sm text-white">
             Don't have an account?{' '}
-            <Link to="/signup" className="font-bold underline">Sign up</Link>
+            <Link to="/signup" className="font-medium text-[#F4CE14] hover:text-[#EE9972]">Sign up</Link>
           </div>
         </div>
       </section>

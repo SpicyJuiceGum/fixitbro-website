@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import './SignUpForm.css';
 import { Navbar } from "@/landing/Navbar";
 import { Footer } from "@/landing/sections/Footer";
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { UserRole } from "@/context/AuthContext";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 interface FormData {
   firstName: string;
@@ -12,22 +13,24 @@ interface FormData {
   email: string;
   password: string;
   confirmPassword: string;
+  role: UserRole;
 }
 
 const SignUpForm: React.FC = () => {
   const [formData, setFormData] = useState<FormData>({
-    firstName: '',
-    lastName: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    firstName: '',
+    lastName: '',
+    role: 'client'
   });
   const [isLoading, setIsLoading] = useState(false);
   const { signUp } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
@@ -64,12 +67,18 @@ const SignUpForm: React.FC = () => {
     setIsLoading(true);
     
     try {
-      await signUp(formData.email, formData.password);
+      await signUp(
+        formData.email,
+        formData.password,
+        formData.firstName,
+        formData.lastName,
+        formData.role
+      );
       toast({
         title: "Success",
         description: "Account created successfully!",
       });
-      navigate("/dashboard"); // Redirect to dashboard after successful signup
+      navigate("/dashboard");
     } catch (error: any) {
       let errorMessage = "Failed to create account. Please try again.";
       
@@ -92,141 +101,111 @@ const SignUpForm: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <section className="signup-container flex-grow">
-        <div className="signup-card">
-          <header className="signup-header">
-            <h1 className="signup-title">Create an Account</h1>
-            <div className="login-link-container">
-              <p className="login-text">
-                Already have an account? <Link to="/login" className="login-link">Log in</Link>
-              </p>
-            </div>
-          </header>
-
-          <div className="divider">
-            <span className="divider-text">OR</span>
-          </div>
-
-          <div className="worker-link-container text-center">
-            <p className="worker-text">
-              Got a worker account? <Link to="/worker-application" className="worker-link">Proceed here</Link>
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="signup-form">
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="firstName" className="form-label">Given Name</label>
+    <div className="min-h-screen flex flex-col bg-[#EDEFEE]">
+      <div className="z-10">
+        <Navbar />
+      </div>
+      <section className="flex-grow flex items-center justify-center py-8 px-4 bg-[#EDEFEE]">
+        <div className="w-full max-w-md bg-[#495E57] rounded-2xl shadow-lg p-8 flex flex-col items-center">
+          <h1 className="text-3xl font-bold text-center mb-1 text-white">Create Account</h1>
+          <p className="text-base text-white text-center mb-6">Join us today! Please fill in your details</p>
+          <form onSubmit={handleSubmit} className="w-full flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="firstName" className="block text-white text-sm mb-1">First Name</label>
                 <input
                   type="text"
                   id="firstName"
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleChange}
-                  className="form-input"
+                  className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
                   required
                   disabled={isLoading}
                 />
               </div>
-
-              <div className="form-group">
-                <label htmlFor="lastName" className="form-label">Last Name</label>
+              <div>
+                <label htmlFor="lastName" className="block text-white text-sm mb-1">Last Name</label>
                 <input
                   type="text"
                   id="lastName"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleChange}
-                  className="form-input"
+                  className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
                   required
                   disabled={isLoading}
                 />
               </div>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="email" className="form-label">Email Address</label>
+            <div>
+              <label htmlFor="email" className="block text-white text-sm mb-1">Email Address</label>
               <input
                 type="email"
                 id="email"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="form-input"
+                className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
                 required
                 disabled={isLoading}
               />
             </div>
-
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="password" className="form-label">Password</label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="form-input"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="confirmPassword" className="form-label">Confirm your Password</label>
-                <input
-                  type="password"
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="form-input"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-
-            <p className="password-hint">
-              Use 8 or more characters with a mix of letters, numbers & symbols
-            </p>
-
-            <p className="terms-text">
-              By creating an account, you agree to the{' '}
-              <a href="#" className="terms-link">Terms and Conditions</a> and{' '}
-              <a href="#" className="terms-link">Privacy Policy</a>.
-            </p>
-
-            <button 
-              type="submit" 
-              className="signup-button"
-              disabled={isLoading}
-            >
-              {isLoading ? "Creating Account..." : "Sign Up"}
-            </button>
-
-            <div className="divider-container">
-              <div className="divider-line"></div>
-              <span className="divider-text">OR</span>
-              <div className="divider-line"></div>
-            </div>
-
-            <button 
-              type="button" 
-              className="google-button"
-              disabled={isLoading}
-            >
-              <img
-                src="https://codia-f2c.s3.us-west-1.amazonaws.com/image/2025-05-04/G1A26BdqqT.png"
-                alt="Google logo"
-                className="google-icon"
+            <div>
+              <label htmlFor="password" className="block text-white text-sm mb-1">Password</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
+                required
+                disabled={isLoading}
               />
-              <span>Sign up with your Google Account</span>
+              <p className="text-xs text-[#F4CE14] mt-1">Password must be at least 8 characters long</p>
+            </div>
+            <div>
+              <label htmlFor="confirmPassword" className="block text-white text-sm mb-1">Confirm Password</label>
+              <input
+                type="password"
+                id="confirmPassword"
+                name="confirmPassword"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
+                required
+                disabled={isLoading}
+              />
+            </div>
+            <div>
+              <label htmlFor="role" className="block text-white text-sm mb-1">Account Type</label>
+              <select
+                id="role"
+                name="role"
+                value={formData.role}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-[#F4CE14] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F4CE14] bg-white"
+                required
+                disabled={isLoading}
+              >
+                <option value="client">Client</option>
+                <option value="worker">Worker</option>
+              </select>
+              <p className="text-xs text-[#F4CE14] mt-1">Select your account type</p>
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-[#F4CE14] text-[#495E57] rounded-lg py-2.5 text-base font-medium hover:bg-[#EE9972] hover:text-white transition-colors"
+            >
+              {isLoading ? <LoadingSpinner /> : 'Create Account'}
             </button>
           </form>
+          <div className="mt-6 text-center text-sm text-white">
+            Already have an account?{' '}
+            <Link to="/login" className="font-medium text-[#F4CE14] hover:text-[#EE9972]">Log in</Link>
+          </div>
         </div>
       </section>
       <Footer />
