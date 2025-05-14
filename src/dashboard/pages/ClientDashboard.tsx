@@ -3,17 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/landing/sections/Footer";
-import { useEffect } from "react";
 
 const ClientDashboard = () => {
   const { user, userProfile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-
-  useEffect(() => {
-    // Redirect to services page after login
-    navigate("/our-services");
-  }, [navigate]);
 
   const handleLogout = async () => {
     try {
@@ -22,8 +16,10 @@ const ClientDashboard = () => {
         title: "Success",
         description: "You have been logged out successfully!",
       });
-      navigate("/");
+      // Force a hard redirect to the login page
+      window.location.href = "/login";
     } catch (error) {
+      console.error("Logout error:", error);
       toast({
         title: "Error",
         description: "Failed to log out. Please try again.",
@@ -75,4 +71,4 @@ const ClientDashboard = () => {
   );
 };
 
-export default ClientDashboard; 
+export default ClientDashboard;

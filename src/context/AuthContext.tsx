@@ -5,7 +5,7 @@ import {
   User,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signOut,
+  signOut as firebaseSignOut,
   UserCredential
 } from 'firebase/auth';
 import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore';
@@ -101,8 +101,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     console.log('Signing out user');
-    await auth.signOut();
-    console.log('Sign out successful');
+    try {
+      // First clear the local state
+      setUser(null);
+      setUserProfile(null);
+      // Then sign out from Firebase
+      await firebaseSignOut(auth);
+      console.log('Sign out successful');
+    } catch (error) {
+      console.error('Error signing out:', error);
+      // Restore state if sign out fails
+      setUser(user);
+      setUserProfile(userProfile);
+      throw error;
+    }
   };
 
   const hasRole = (role: UserRole) => {

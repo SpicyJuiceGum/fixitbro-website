@@ -20,12 +20,12 @@ export const Contact = () => {
     <section className="max-w-5xl mx-auto mt-[50px] px-4 mb-16 rounded-[40px]">
       <div className="flex flex-col items-center md:items-center md:justify-center gap-2 rounded-[40px]">
         {/* Title and Form */}
-        <h2 className="text-4xl font-bold text-black mb-0 text-center">
+        <h2 className="text-6xl font-bold text-black mb-0 text-center">
           Get in touch.
         </h2>
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="bg-[#495E57] rounded-[40px] shadow-[1px_25px_31px_1px_#00000024] p-8 flex flex-col gap-2 max-w-lg w-full text-white"
+          className="bg-[#495E57] rounded-[40px] shadow-[8px_20px_11px_3px_#00000024] p-8 flex flex-col gap-2 max-w-lg w-full text-white"
         >
           <p className="text-sm text-gray-200 mb-3">
             We encourage our team to fearlessly challenge conventions and pioneer new paths.
@@ -36,7 +36,7 @@ export const Contact = () => {
               <input
                 {...register("firstName")}
                 placeholder="First Name"
-                className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[40px] border-gray-400 w-full mb-2 focus:ring-2 focus:ring-[#FFD95F]"
+                className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[15px] border-gray-400 w-full mb-2 focus:ring-2 focus:ring-[#FFD95F]"
               />
             </div>
             <div className="w-1/2">
@@ -44,7 +44,7 @@ export const Contact = () => {
               <input
                 {...register("lastName")}
                 placeholder="Last Name"
-                className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[40px] border-gray-400 w-full focus:ring-2 focus:ring-[#FFD95F]"
+                className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[15px] border-gray-400 w-full focus:ring-2 focus:ring-[#FFD95F]"
               />
             </div>
           </div>
@@ -54,7 +54,7 @@ export const Contact = () => {
               {...register("email")}
               type="email"
               placeholder="You@email.com"
-              className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[40px] border-gray-400 w-full focus:ring-2 focus:ring-[#FFD95F]"
+              className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[15px] border-gray-400 w-full focus:ring-2 focus:ring-[#FFD95F]"
             />
           </div>
           <div>
@@ -62,7 +62,7 @@ export const Contact = () => {
             <textarea
               {...register("message")}
               placeholder="Hello."
-              className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[40px] border-gray-400 w-full h-20 focus:ring-2 focus:ring-[#FFD95F]"
+              className="border bg-[#5d6d6a] text-white placeholder-gray-300 p-2.5 rounded-[15px] border-gray-400 w-full h-20 focus:ring-2 focus:ring-[#FFD95F]"
             />
           </div>
           <button
