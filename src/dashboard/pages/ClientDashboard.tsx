@@ -1,11 +1,19 @@
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/landing/sections/Footer";
+import { useEffect } from "react";
 
 const ClientDashboard = () => {
   const { user, userProfile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Redirect to services page after login
+    navigate("/our-services");
+  }, [navigate]);
 
   const handleLogout = async () => {
     try {
@@ -26,6 +34,7 @@ const ClientDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Header />
       <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0">
           <div className="border-4 border-dashed border-gray-200 rounded-lg p-4">
@@ -61,6 +70,7 @@ const ClientDashboard = () => {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };
