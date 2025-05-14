@@ -78,7 +78,7 @@ const SignUpForm: React.FC = () => {
         title: "Success",
         description: "Account created successfully!",
       });
-      navigate("/dashboard");
+      navigate("/");
     } catch (error: any) {
       let errorMessage = "Failed to create account. Please try again.";
       

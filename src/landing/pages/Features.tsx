@@ -1,4 +1,3 @@
-
 import { Navbar } from "@/landing/Navbar";
 import { Footer } from "@/landing/sections/Footer";
 import { CheckCircle } from "lucide-react";
@@ -6,43 +5,43 @@ import { CheckCircle } from "lucide-react";
 const Features = () => {
   const featuresList = [
     {
-      title: "Instant Booking",
-      description: "Schedule appointments with just a few clicks, no phone calls required.",
+      title: "Effortless Booking",
+      description: "Find and schedule services from independent workers through a user-friendly website—no calls or complex apps needed.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
-      title: "Verified Professionals",
-      description: "All technicians are background-checked, certified, and highly rated.",
+      title: "Verified Service Providers",
+      description: "Every worker undergoes a strict verification process, including ID and background checks, to ensure your safety and peace of mind.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
-      title: "Upfront Pricing",
-      description: "See the cost before booking - no hidden fees or surprise charges.",
+      title: "Transparent Listings",
+      description: "Easily view worker profiles, service rates, and customer ratings before you make a choice—no hidden fees or surprise charges.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
-      title: "Service Guarantee",
-      description: "If you're not satisfied, we'll make it right or your money back.",
+      title: "Customer Ratings & Reviews",
+      description: "After each job, clients can leave feedback, helping others choose reliable workers and motivating quality service.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
-      title: "Real-time Updates",
-      description: "Track your technician's arrival time with our live GPS feature.",
+      title: "In-App Messaging",
+      description: "Chat directly with your chosen worker to discuss job details, set expectations, and ensure everything is clear—right within the platform.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
-      title: "Emergency Service",
-      description: "24/7 availability for urgent repairs when you need help immediately.",
+      title: "Scheduled Appointments",
+      description: "Use the built-in calendar to select the date and time that best fits your availability. Workers also manage their availability through the system.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
       title: "Secure Payments",
-      description: "Pay securely online after the work is completed to your satisfaction.",
+      description: "Pay safely using integrated e-payment options like GCash or PayMaya only after the job is completed to your satisfaction.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
       title: "Service History",
-      description: "Access all your past appointments and receipts in one place.",
+      description: "Keep track of your past bookings, payments, and worker interactions all in one secure dashboard.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
   ];
@@ -80,7 +79,7 @@ const Features = () => {
                 Book your first appointment today and see why thousands of homeowners trust FixItBro with their home repairs.
               </p>
               <a 
-                href="/book" 
+                href="/our-services" 
                 className="inline-block text-black text-lg bg-white px-8 py-4 rounded-[44px] font-medium hover:bg-gray-100 transition-colors"
               >
                 Book Now

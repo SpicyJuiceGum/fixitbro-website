@@ -6,41 +6,18 @@ import { Footer } from "@/landing/sections/Footer";
 const Careers = () => {
   const openPositions = [
     {
-      title: "Senior Plumber",
-      location: "New York, NY",
-      type: "Full-time",
-      description: "We're looking for experienced plumbers to join our growing team in New York City. Must have at least 5 years of experience and relevant certifications."
+      title: "Carpenters",
+      description: "Good at fixing or building things? Offer your carpentry services to homeowners in need."
     },
     {
-      title: "Electrician",
-      location: "Los Angeles, CA",
-      type: "Full-time",
-      description: "Seeking certified electricians to provide high-quality services to our customers in the Los Angeles area. Experience with residential electrical systems required."
+      title: "Plumber",
+      description: "Help residents with common water and pipe issues—especially in local subdivisions."
     },
     {
-      title: "HVAC Technician",
-      location: "Chicago, IL",
-      type: "Full-time",
-      description: "Join our team of HVAC specialists providing installation, maintenance, and repair services in Chicago. Must have proper certification and 3+ years of experience."
+      title: "Technician",
+      description: "Got versatile skills? Offer general repair services and help with technical tasks like appliance setup or troubleshooting."
     },
-    {
-      title: "Customer Service Representative",
-      location: "Remote",
-      type: "Full-time",
-      description: "Help our customers schedule appointments, answer questions, and ensure a seamless experience. Strong communication skills and problem-solving abilities required."
-    },
-    {
-      title: "Marketing Specialist",
-      location: "Miami, FL",
-      type: "Full-time",
-      description: "Develop and implement marketing strategies to grow our customer base in the Miami area. Experience with digital marketing and local SEO preferred."
-    },
-    {
-      title: "Mobile App Developer",
-      location: "Remote",
-      type: "Full-time",
-      description: "Help build and improve our mobile application for iOS and Android. Experience with React Native and API integration required."
-    }
+    
   ];
 
   return (
@@ -50,39 +27,41 @@ const Careers = () => {
       <main className="flex-grow px-5 py-16">
         <div className="container mx-auto max-w-5xl">
           <div className="mb-16 text-center">
-            <h1 className="text-5xl font-bold mb-6">Join Our Team</h1>
+            <h1 className="text-5xl font-bold mb-6">Join Our Community</h1>
             <p className="text-xl max-w-3xl mx-auto">
-              At FixItBro, we're building a team of passionate professionals dedicated to transforming the home repair industry. Check out our open positions below.
+            At FixItBro, we’re creating a platform where skilled individuals can find steady opportunities and connect directly with people who need their services. Whether you're a handyman, plumber, or cleaner, FixItBro is here to help you grow.
             </p>
           </div>
 
           <div className="mb-16">
-            <h2 className="text-3xl font-bold mb-8">Why Work With Us</h2>
+            <h2 className="text-3xl font-bold mb-8">Why Join FixItBro?</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="bg-[#FBFFE4] p-6 rounded-lg">
-                <h3 className="text-xl font-bold mb-3">Competitive Pay</h3>
-                <p>We offer above-industry compensation plus bonuses based on customer satisfaction.</p>
+                <h3 className="text-xl font-bold mb-3">Earn with Confidence</h3>
+                <p>Set your own rates and get paid through secure, cashless transactions after completing each job.</p>
               </div>
               <div className="bg-[#FBFFE4] p-6 rounded-lg">
-                <h3 className="text-xl font-bold mb-3">Flexible Schedule</h3>
-                <p>Choose shifts that work for your lifestyle, with options for full-time or part-time hours.</p>
+                <h3 className="text-xl font-bold mb-3">Flexible Work</h3>
+                <p>Choose jobs that fit your schedule—accept requests when you're available, decline when you're not.</p>
               </div>
               <div className="bg-[#FBFFE4] p-6 rounded-lg">
-                <h3 className="text-xl font-bold mb-3">Growth Opportunities</h3>
-                <p>Build a long-term career with clear paths for advancement and professional development.</p>
+                <h3 className="text-xl font-bold mb-3">Build Your Reputation</h3>
+                <p>Get rated by clients and grow your credibility with each completed task. More satisfied customers mean more job opportunities.</p>
+              </div>
+              <div className="bg-[#FBFFE4] p-6 rounded-lg">
+                <h3 className="text-xl font-bold mb-3">Free to Join</h3>
+                <p>No fees to sign up. Just verify your identity and start accepting jobs in your area.</p>
               </div>
             </div>
           </div>
 
           <div>
-            <h2 className="text-3xl font-bold mb-8">Open Positions</h2>
+            <h2 className="text-3xl font-bold mb-8">Who We’re Looking For</h2>
             <div className="space-y-6">
               {openPositions.map((position, index) => (
                 <div key={index} className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
                   <h3 className="text-xl font-bold mb-1">{position.title}</h3>
-                  <div className="flex gap-4 text-sm text-gray-600 mb-3">
-                    <span>{position.location}</span>
-                    <span>{position.type}</span>
+                  <div className="flex gap-4 text-sm text-gray-600 mb-3">                   
                   </div>
                   <p className="mb-4">{position.description}</p>
                   <button className="text-black bg-[#FFD95F] px-5 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
@@ -94,12 +73,14 @@ const Careers = () => {
           </div>
           
           <div className="mt-16 text-center">
-            <h2 className="text-2xl font-bold mb-4">Don't see a position that fits?</h2>
-            <p className="mb-6">We're always looking for talented individuals to join our team.</p>
-            <a href="mailto:careers@fixitbro.com" className="text-black bg-[#EEEAEA] px-6 py-3 rounded-lg hover:bg-opacity-90 transition-colors">
-              Send us your resume
-            </a>
-          </div>
+             <h2 className="text-2xl font-bold mb-4">How to Get Started</h2>
+               <ol className="mb-6 max-w-xl mx-auto list-decimal list-inside text-left text-lg space-y-2">
+                <li>Register on the FixItBro website</li>
+                <li>Submit required documents (Valid ID, NBI clearance, and any certifications)</li>
+                <li>Set up your profile</li>
+               <li>Start accepting jobs once approved</li>
+              </ol>
+            </div>
         </div>
       </main>
 

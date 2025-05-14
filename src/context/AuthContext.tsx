@@ -20,16 +20,19 @@ export interface UserProfile {
   lastName: string;
   role: UserRole;
   createdAt: string;
+  isVerified: boolean;
 }
 
 export interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   isLoading: boolean;
+  error: string | null;
   signIn: (email: string, password: string) => Promise<UserCredential>;
   signUp: (email: string, password: string, firstName: string, lastName: string, role: UserRole) => Promise<void>;
   signOut: () => Promise<void>;
   hasRole: (role: UserRole) => boolean;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -38,6 +41,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const auth = getAuth(app);
   const db = getFirestore(app);
 
@@ -61,6 +65,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } catch (error) {
           console.error('Error fetching user profile:', error);
+          // Check if error is due to blocked request
+          if (error instanceof Error && error.message.includes('ERR_BLOCKED_BY_CLIENT')) {
+            setError('Please disable your ad blocker or add an exception for this site to use all features.');
+          } else {
+            setError('Error loading user profile. Please try again.');
+          }
           setUserProfile(null);
         }
       } else {
@@ -92,6 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastName,
       role,
       createdAt: new Date().toISOString(),
+      isVerified: role === 'admin' // Only admins are automatically verified
     };
 
     console.log('Creating user profile:', userProfile);
@@ -117,6 +128,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const logout = async () => {
+    try {
+      await signOut();
+      setUser(null);
+      setUserProfile(null);
+    } catch (error) {
+      console.error('Error logging out:', error);
+      throw error;
+    }
+  };
+
   const hasRole = (role: UserRole) => {
     return userProfile?.role === role;
   };
@@ -125,19 +147,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     userProfile,
     isLoading,
+    error,
     signIn,
     signUp,
     signOut,
+    logout,
     hasRole,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export function useAuth() {
+export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-} 
+}; 

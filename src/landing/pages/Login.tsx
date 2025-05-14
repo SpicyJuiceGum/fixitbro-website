@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Navbar } from "@/landing/Navbar";
 import { Footer } from "@/landing/sections/Footer";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -17,8 +17,10 @@ const Login: React.FC = () => {
     password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const { signIn, userProfile, isLoading: authLoading } = useAuth();
+  const { signIn, userProfile, isLoading: authLoading, error: authError } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || null;
   const { toast } = useToast();
 
   // Debug logs for authentication state
@@ -34,30 +36,51 @@ const Login: React.FC = () => {
   useEffect(() => {
     const handleRedirection = async () => {
       if (!authLoading && userProfile) {
+        // If redirected from a protected page, go there after login
+        if (from) {
+          navigate(from);
+          return;
+        }
         console.log('Attempting redirection for role:', userProfile.role);
-        
         switch (userProfile.role) {
           case 'admin':
             console.log('Redirecting to admin dashboard');
             navigate('/admin-dashboard');
             break;
           case 'worker':
-            console.log('Redirecting to worker dashboard');
-            navigate('/worker-dashboard');
+            console.log('Checking worker verification status');
+            if (!userProfile.isVerified) {
+              console.log('Worker not verified, redirecting to documents page');
+              navigate('/worker/documents');
+            } else {
+              console.log('Worker verified, redirecting to dashboard');
+              navigate('/worker-dashboard');
+            }
             break;
           case 'client':
-            console.log('Redirecting to client dashboard');
-            navigate('/client-dashboard');
+            console.log('Redirecting to our services');
+            navigate('/our-services');
             break;
           default:
-            console.log('Redirecting to default dashboard');
-            navigate('/dashboard');
+            console.log('Redirecting to home page');
+            navigate('/');
         }
       }
     };
 
     handleRedirection();
-  }, [userProfile, authLoading, navigate]);
+  }, [userProfile, authLoading, navigate, from]);
+
+  // Show error toast if auth error exists
+  useEffect(() => {
+    if (authError) {
+      toast({
+        title: "Warning",
+        description: authError,
+        variant: "destructive",
+      });
+    }
+  }, [authError, toast]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

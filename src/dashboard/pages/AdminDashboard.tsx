@@ -1,132 +1,109 @@
-import React from 'react';
-import { useAuth } from "@/context/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { useToast } from "@/components/ui/use-toast";
+import React, { useState } from 'react';
 import { Navbar } from "@/landing/Navbar";
 import { Footer } from "@/landing/sections/Footer";
 
-const AdminDashboard = () => {
-  const { user, userProfile, signOut } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
+const statsData = [
+  { label: 'Total Users', value: '2,680' },
+  { label: 'Workers Registered', value: '92' },
+  { label: 'Active Users Today', value: '380' },
+  { label: 'Active Workers Today', value: '20' },
+  { label: 'Total Bookings', value: '476' },
+  { label: 'Pending Requests', value: '3' },
+];
 
-  const handleLogout = async () => {
-    try {
-      await signOut();
-      toast({
-        title: "Success",
-        description: "You have been logged out successfully!",
-      });
-      navigate("/");
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to log out. Please try again.",
-        variant: "destructive",
-      });
-    }
+const pendingRequests = [
+  { name: 'Perry Ward', job: 'Plumbing', date: '03/24/2025', phone: '0966-207-1944' },
+  { name: 'Grant Williams', job: 'Electrician', date: '02/28/2025', phone: '0923-510-9008' },
+  { name: 'John Kerr', job: 'Carpentry', date: '03/12/2025', phone: '0943-210-9774' },
+];
+
+const AdminDashboard = () => {
+  const [selected, setSelected] = useState<number[]>([]);
+
+  const handleSelect = (idx: number) => {
+    setSelected((prev) =>
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+    );
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <>
       <Navbar />
-      <main className="flex-grow">
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-          {/* Welcome Section */}
-          <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Welcome, {userProfile?.firstName} {userProfile?.lastName}</h1>
-            <p className="text-gray-600 mt-1">Admin Dashboard</p>
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-gray-100 to-white py-12">
+        {/* Statistics Card */}
+        <div className="bg-white rounded-3xl shadow-2xl p-10 w-full max-w-xl mb-12 flex flex-col items-center">
+          <h2 className="text-2xl font-semibold mb-8 text-center">Website Statistics</h2>
+          <div className="grid grid-cols-2 gap-y-6 gap-x-12 w-full mb-8">
+            <div>
+              <div className="text-gray-700">Total Users</div>
+              <div className="text-xl font-semibold">2,680</div>
+            </div>
+            <div>
+              <div className="text-gray-700">Workers Registered</div>
+              <div className="text-xl font-semibold">92</div>
+            </div>
+            <div>
+              <div className="text-gray-700">Active Users Today</div>
+              <div className="text-xl font-semibold">380</div>
+            </div>
+            <div>
+              <div className="text-gray-700">Active Workers Today</div>
+              <div className="text-xl font-semibold">20</div>
+            </div>
+            <div>
+              <div className="text-gray-700">Total Bookings</div>
+              <div className="text-xl font-semibold">476</div>
+            </div>
+            <div>
+              <div className="text-gray-700">Pending Requests</div>
+              <div className="text-xl font-semibold">3</div>
+            </div>
           </div>
+          <button className="w-2/3 py-3 bg-yellow-300 rounded-full text-lg font-medium hover:bg-yellow-400 transition mb-2">Refresh</button>
+        </div>
 
-          {/* Quick Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-gray-900">Total Workers</h3>
-              <p className="text-3xl font-bold text-[#FFD95F] mt-2">24</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-gray-900">Active Jobs</h3>
-              <p className="text-3xl font-bold text-[#FFD95F] mt-2">12</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-gray-900">Total Clients</h3>
-              <p className="text-3xl font-bold text-[#FFD95F] mt-2">156</p>
-            </div>
+        {/* Pending Worker Request Table */}
+        <div className="w-full max-w-4xl mt-4 flex flex-col items-center">
+          <h3 className="font-semibold text-lg mb-3">Pending Worker Request</h3>
+          <div className="bg-white rounded-xl shadow overflow-x-auto w-full">
+            <table className="min-w-full text-left">
+              <thead>
+                <tr className="border-b">
+                  <th className="py-3 px-4"><input type="checkbox" disabled /></th>
+                  <th className="py-3 px-4">Worker Name</th>
+                  <th className="py-3 px-4">Job Position</th>
+                  <th className="py-3 px-4">Request Date</th>
+                  <th className="py-3 px-4">Phone Number</th>
+                  <th className="py-3 px-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingRequests.map((req, idx) => (
+                  <tr key={idx} className="border-b last:border-0 hover:bg-gray-50">
+                    <td className="py-3 px-4">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(idx)}
+                        onChange={() => handleSelect(idx)}
+                      />
+                    </td>
+                    <td className="py-3 px-4">{req.name}</td>
+                    <td className="py-3 px-4">{req.job}</td>
+                    <td className="py-3 px-4">{req.date}</td>
+                    <td className="py-3 px-4">{req.phone}</td>
+                    <td className="py-3 px-4 text-blue-700 font-semibold cursor-pointer hover:underline">[View Credentials]</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-
-          {/* Admin Actions */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Worker Management */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Worker Management</h2>
-              <div className="space-y-3">
-                <button className="w-full bg-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-opacity-90 transition-colors">
-                  View All Workers
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  Add New Worker
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  Worker Applications
-                </button>
-              </div>
-            </div>
-
-            {/* Service Management */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Service Management</h2>
-              <div className="space-y-3">
-                <button className="w-full bg-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-opacity-90 transition-colors">
-                  Manage Services
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  Service Categories
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  Pricing Settings
-                </button>
-              </div>
-            </div>
-
-            {/* Reports & Analytics */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Reports & Analytics</h2>
-              <div className="space-y-3">
-                <button className="w-full bg-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-opacity-90 transition-colors">
-                  View Reports
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  Financial Reports
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  Performance Metrics
-                </button>
-              </div>
-            </div>
-
-            {/* System Settings */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">System Settings</h2>
-              <div className="space-y-3">
-                <button className="w-full bg-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-opacity-90 transition-colors">
-                  General Settings
-                </button>
-                <button className="w-full bg-white border border-[#FFD95F] text-black rounded-lg py-2.5 text-base font-medium hover:bg-gray-50 transition-colors">
-                  User Management
-                </button>
-                <button 
-                  onClick={handleLogout}
-                  className="w-full bg-red-500 text-white rounded-lg py-2.5 text-base font-medium hover:bg-red-600 transition-colors"
-                >
-                  Logout
-                </button>
-              </div>
-            </div>
+          <div className="flex justify-end mt-6 w-full">
+            <button className="bg-gray-700 text-white px-8 py-2 rounded-full text-base font-medium hover:bg-gray-800 transition">Approve Application</button>
           </div>
         </div>
-      </main>
+      </div>
       <Footer />
-    </div>
+    </>
   );
 };
 

@@ -33,7 +33,7 @@ const About = () => {
             </div>
             <div className="lg:w-2/3">
               <p className="text-xl text-gray-700 font-light text-justify">
-                We aim to bridge the gap between skilled professionals and homeowners
+                We aim to bridge the gap between skilled blue collar workers and homeowners
                 in need of reliable repairs. By providing an easy-to-use platform, we
                 connect users with trusted carpenters, technicians, and plumbers
                 ensuring quality service at fair pricing.
@@ -47,9 +47,9 @@ const About = () => {
           <div className="flex flex-col lg:flex-row items-center justify-between gap-16 bg-white p-10">
             <div className="lg:w-2/3">
               <p className="text-xl text-gray-700 font-light text-justify">
-                To become the leading platform for home repair services in the Philippines, 
-                empowering skilled professionals and making quality home maintenance accessible 
-                to every household. We envision a future where finding reliable repair services 
+                To become the leading platform for home repair services in Cagayan De Oro City, 
+                empowering skilled blue collar workers and making quality home maintenance accessible 
+                to every subdivision households. We envision a future where finding reliable repair services 
                 is as simple as a few clicks, creating a community of trusted service providers 
                 and satisfied homeowners.
               </p>

@@ -25,3 +25,9 @@ dist-ssr
 
 # enviroment variables
 .env
+
+# firebase
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local

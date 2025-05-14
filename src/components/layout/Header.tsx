@@ -26,7 +26,7 @@ export const Header = () => {
         <Link to="/about" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
           About us
         </Link>
-        <Link to="/dashboard" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
+        <Link to="/" className="text-[17px] text-gray-600 hover:text-gray-900 transition-colors">
           Dashboard
         </Link>
       </nav>

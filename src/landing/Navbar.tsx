@@ -50,7 +50,7 @@ export const Navbar = () => {
           About us
         </Link>
         {user && (
-          <Link to="/dashboard" className="text-base text-gray-600 hover:text-gray-900 transition-colors">
+          <Link to="/" className="text-base text-gray-600 hover:text-gray-900 transition-colors">
             Dashboard
           </Link>
         )}

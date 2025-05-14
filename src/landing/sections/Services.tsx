@@ -14,7 +14,7 @@ export const Services = () => {
       title: "Technician",
       description:
         "Expert troubleshooting and repair for electrical and electronic appliances.",
-      link: "/services/technician",
+      link: "/dashboard/technician",
     },
     {
       image: "https://cdn.builder.io/api/v1/image/assets/TEMP/f94529bd55e0cbe03d60909bb34877c94e95be8e?placeholderIfAbsent=true",
@@ -34,7 +34,6 @@ export const Services = () => {
             image={service.image}
             title={service.title}
             description={service.description}
-            link={service.link}
           />
         ))}
       </div>

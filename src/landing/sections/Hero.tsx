@@ -16,7 +16,7 @@ export const Hero = () => {
             Bringing Home Repair Services Closer to You
           </div>
           <Link
-            to="/book"
+            to="/our-services"
             className="inline-block text-white text-base md:text-lg bg-[#495E57] mt-6 px-8 py-3 rounded-[40px] hover:bg-opacity-90 transition-colors font-semibold shadow-md"
           >
             Book an appointment

@@ -18,6 +18,11 @@ const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({ children, role 
     return <Navigate to="/" replace />;
   }
 
+  // Check if worker is not verified and trying to access worker dashboard
+  if (role === 'worker' && !userProfile.isVerified) {
+    return <Navigate to="/worker/documents" replace />;
+  }
+
   return <>{children}</>;
 };
 

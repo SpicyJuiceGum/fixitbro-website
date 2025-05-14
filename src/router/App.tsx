@@ -23,6 +23,10 @@ import ClientDashboard from '../dashboard/pages/ClientDashboard';
 import WorkerDashboard from '../dashboard/pages/WorkerDashboard';
 import AdminDashboard from '../dashboard/pages/AdminDashboard';
 import AdminSignUpPage from '../landing/pages/AdminSignUpPage';
+import DocumentUpload from '@/components/DocumentUpload';
+import TechnicianDashboard from '../dashboard/pages/TechnicianDashboard';
+import CarpentryDashboard from '../dashboard/pages/CarpentryDashboard';
+import PlumbingDashboard from '../dashboard/pages/PlumbingDashboard';
 
 const queryClient = new QueryClient();
 
@@ -52,7 +56,11 @@ const App = () => (
             {/* Protected Routes */}
             <Route path="/client-dashboard" element={<RoleProtectedRoute role="client"><ClientDashboard /></RoleProtectedRoute>} />
             <Route path="/worker-dashboard" element={<RoleProtectedRoute role="worker"><WorkerDashboard /></RoleProtectedRoute>} />
+            <Route path="/worker/documents" element={<RoleProtectedRoute role="worker"><DocumentUpload /></RoleProtectedRoute>} />
             <Route path="/admin-dashboard" element={<RoleProtectedRoute role="admin"><AdminDashboard /></RoleProtectedRoute>} />
+            <Route path="/dashboard/technician" element={<TechnicianDashboard />} />
+            <Route path="/dashboard/carpentry" element={<CarpentryDashboard />} />
+            <Route path="/dashboard/plumbing" element={<PlumbingDashboard />} />
 
             {/* Catch-all Route */}
             <Route path="*" element={<NotFound />} />

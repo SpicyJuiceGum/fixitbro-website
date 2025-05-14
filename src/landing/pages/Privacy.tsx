@@ -9,7 +9,7 @@ const Privacy = () => {
       <main className="flex-grow px-5 py-16 bg-white">
         <div className="container mx-auto max-w-4xl">
           <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
-          <p className="text-gray-600 mb-8">Last updated: April 28, 2024</p>
+          <p className="text-gray-600 mb-8">Last updated: May 14, 2025</p>
           
           <div className="prose prose-lg max-w-none">
             <section className="mb-12">
