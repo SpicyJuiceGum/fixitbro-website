@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom';
 import { WorkerRegistrationForm } from '@/components/worker/WorkerRegistrationForm';
 import { DocumentUpload } from '@/components/worker/DocumentUpload';
 import { ProtectedRoute } from '@/components/worker/ProtectedRoute';
+// import { WorkerLoginForm } from '@/components/worker/WorkerLoginForm';
 
 // Import your worker dashboard component
 const WorkerDashboard = React.lazy(() => import('@/pages/worker/Dashboard'));
@@ -12,7 +13,7 @@ export const WorkerRoutes: React.FC = () => {
     <Routes>
       {/* Public routes */}
       <Route path="/register" element={<WorkerRegistrationForm />} />
-      <Route path="/login" element={<div>Login Form (To be implemented)</div>} />
+      {/* <Route path="/login" element={<WorkerLoginForm />} /> */}
       <Route path="/rejected" element={<div>Application Rejected Page (To be implemented)</div>} />
 
       {/* Protected routes */}

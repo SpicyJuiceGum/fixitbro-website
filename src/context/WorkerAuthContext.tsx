@@ -39,13 +39,38 @@ export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       console.log('WorkerAuthProvider: Auth state changed:', user?.email);
       if (user) {
         try {
-          const workerDoc = await getDoc(doc(db, 'workers', user.uid));
+          const workerDocRef = doc(db, 'workers', user.uid);
+          const workerDoc = await getDoc(workerDocRef);
           if (workerDoc.exists()) {
             console.log('WorkerAuthProvider: Worker document found');
             setWorker({ id: workerDoc.id, ...workerDoc.data() } as Worker);
           } else {
-            console.log('WorkerAuthProvider: No worker document found');
-            setWorker(null);
+            // Try to get user profile from main users collection
+            const userDoc = await getDoc(doc(db, 'users', user.uid));
+            if (userDoc.exists()) {
+              const userProfile = userDoc.data();
+              if (userProfile.role === 'worker') {
+                // Create worker document automatically
+                const newWorker: Omit<Worker, 'id'> = {
+                  email: userProfile.email,
+                  firstName: userProfile.firstName,
+                  lastName: userProfile.lastName,
+                  phoneNumber: userProfile.phoneNumber || '',
+                  address: userProfile.address || '',
+                  documents: [],
+                  status: WorkerStatus.PENDING_VERIFICATION,
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                };
+                await setDoc(workerDocRef, newWorker);
+                setWorker({ id: user.uid, ...newWorker });
+                console.log('WorkerAuthProvider: Worker document created automatically');
+              } else {
+                setWorker(null);
+              }
+            } else {
+              setWorker(null);
+            }
           }
         } catch (err) {
           console.error('WorkerAuthProvider: Error fetching worker document:', err);

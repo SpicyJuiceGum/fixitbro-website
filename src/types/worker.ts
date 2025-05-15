@@ -24,6 +24,10 @@ export interface Worker {
   status: WorkerStatus;
   createdAt: Date;
   updatedAt: Date;
+  jobTitle?: string;
+  age?: number;
+  dateOfBirth?: string;
+  yearsOfExperience?: number;
 }
 
 export interface WorkerRegistrationData {
