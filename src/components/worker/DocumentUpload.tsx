@@ -4,6 +4,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { FiUploadCloud } from 'react-icons/fi';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
+import { useNavigate } from 'react-router-dom';
 
 const jobTitles = [
   'Carpentry',
@@ -16,6 +17,8 @@ export const DocumentUpload: React.FC = () => {
   const { toast } = useToast();
   const [uploading, setUploading] = useState(false);
   const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null);
+  const [selectedProfilePic, setSelectedProfilePic] = useState<File | null>(null);
+  const navigate = useNavigate();
 
   // Professional info state
   const [jobTitle, setJobTitle] = useState(worker?.jobTitle || '');
@@ -30,13 +33,18 @@ export const DocumentUpload: React.FC = () => {
   const [certification, setCertification] = useState<File | null>(null);
 
   // Profile picture upload
-  const handleProfilePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleProfilePictureSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setProfilePicPreview(URL.createObjectURL(file));
+    setSelectedProfilePic(file);
+  };
+
+  const handleProfilePictureUpload = async () => {
+    if (!selectedProfilePic) return;
     try {
       setUploading(true);
-      await uploadProfilePicture(file);
+      await uploadProfilePicture(selectedProfilePic);
       toast({
         title: "Success",
         description: "Profile picture uploaded successfully!",
@@ -82,6 +90,7 @@ export const DocumentUpload: React.FC = () => {
         title: "Success",
         description: "Information and documents submitted successfully!",
       });
+      navigate('/worker/waiting-approval');
     } catch (err) {
       toast({
         title: "Error",
@@ -95,7 +104,7 @@ export const DocumentUpload: React.FC = () => {
 
   // Helper to update professional info in backend (Firestore)
   async function workerUpdateProfessionalInfo(fields: Record<string, any>) {
-    const { db } = await import('@/lib/firebase');
+    const { db } = await import('@/server/firebase');
     const { doc, updateDoc } = await import('firebase/firestore');
     await updateDoc(doc(db, 'workers', worker!.id), {
       ...fields,
@@ -127,7 +136,7 @@ export const DocumentUpload: React.FC = () => {
         >
           <h1 className="text-3xl font-semibold text-center mb-2">Professional Information</h1>
           {/* Profile Picture Upload */}
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center mb-6">
             <label
               htmlFor="profilePic"
               className="flex flex-col items-center justify-center w-40 h-40 border-2 border-dashed border-yellow-300 rounded-xl cursor-pointer hover:bg-yellow-50 transition mb-2"
@@ -144,11 +153,21 @@ export const DocumentUpload: React.FC = () => {
                 id="profilePic"
                 type="file"
                 accept="image/*"
-                onChange={handleProfilePictureUpload}
+                onChange={handleProfilePictureSelect}
                 className="hidden"
                 disabled={uploading}
               />
             </label>
+            {selectedProfilePic && (
+              <button
+                type="button"
+                onClick={handleProfilePictureUpload}
+                disabled={uploading}
+                className="px-4 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 disabled:opacity-50"
+              >
+                {uploading ? 'Uploading...' : 'Upload Profile Picture'}
+              </button>
+            )}
           </div>
           {/* Professional Info Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-x-8 gap-y-4">

@@ -4,8 +4,31 @@ import { Hero } from "@/landing/sections/Hero";
 import { Services } from "@/landing/sections/Services";
 import { Testimonial } from "@/landing/sections/Testimonial";
 import { Contact } from "@/landing/sections/Contact";
+import { Link } from 'react-router-dom';
+import { useEffect } from "react";
+import { addDoc, collection } from "firebase/firestore";
+import { db } from "@/server/firebase";
+import { createDocument } from "@/server/firestoreservice";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 const Index = () => {
+  // useEffect(() => {
+  //   const test = async () => {
+  //     const docRef = await createDocument('test', {
+  //       name: 'John Doe',
+  //       age: 30,
+  //       createdAt: new Date()
+  //     })
+  //     const user = await createUserWithEmailAndPassword(auth, 'test@test.com', 'test123')
+  //     const user = await createDocument('user', {
+  //       name: 'anfsdjf',
+  //       age: 12
+  //     })      
+  //   }
+  //   test()
+  //   console.log('test');
+    
+  // }, [])
   return (
     <>
       <link

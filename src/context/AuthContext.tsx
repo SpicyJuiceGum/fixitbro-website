@@ -9,7 +9,7 @@ import {
   UserCredential
 } from 'firebase/auth';
 import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore';
-import { app } from '../lib/firebase';
+import { app } from '../server/firebase';
 
 export type UserRole = 'admin' | 'worker' | 'client';
 
