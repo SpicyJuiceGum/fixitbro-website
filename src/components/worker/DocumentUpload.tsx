@@ -125,7 +125,7 @@ export const DocumentUpload: React.FC = () => {
           className="w-full max-w-3xl bg-white rounded-[2.5rem] shadow-2xl px-16 py-8 flex flex-col gap-8 border border-gray-100"
           style={{ boxShadow: '0 8px 32px 0 rgba(31, 38, 135, 0.10)' }}
         >
-          <h1 className="text-3xl font-semibold text-center mb-2">Professional Information</h1>
+          <h1 className="text-3xl font-semibold text-center mb-2">Profesdasdsional Information</h1>
           {/* Profile Picture Upload */}
           <div className="flex flex-col items-center">
             <label
