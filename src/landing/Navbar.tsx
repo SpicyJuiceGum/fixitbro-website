@@ -2,13 +2,17 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
+import LoadingPage from '@/components/ui/LoadingPage';
+import React from "react";
 
 export const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
   const handleLogout = async () => {
+    setIsLoggingOut(true);
     try {
       await logout();
       toast({
@@ -22,8 +26,14 @@ export const Navbar = () => {
         description: "Failed to log out. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setIsLoggingOut(false);
     }
   };
+
+  if (isLoggingOut) {
+    return <LoadingPage />;
+  }
 
   return (
     <header className="flex items-center justify-between shadow-2xl bg-white px-2 py-1">
@@ -90,7 +100,7 @@ export const Navbar = () => {
               Login
             </Link>
             <Link
-              to="/signup"
+              to="/choose-account-type"
               className="flex items-center gap-2 text-black text-base bg-[#FFD95F] px-5 py-2 rounded-full hover:bg-opacity-90 transition-colors"
             >
               <svg

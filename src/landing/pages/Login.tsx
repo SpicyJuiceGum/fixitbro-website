@@ -4,7 +4,7 @@ import { Footer } from "@/landing/sections/Footer";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import LoadingPage from '@/components/ui/LoadingPage';
 
 interface FormData {
   email: string;
@@ -120,6 +120,10 @@ const Login: React.FC = () => {
     }
   };
 
+  if (isLoading) {
+    return <LoadingPage />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#EDEFEE]">
       <div className="z-10">
@@ -164,7 +168,7 @@ const Login: React.FC = () => {
               disabled={isLoading}
               className="w-full bg-[#F4CE14] text-[#495E57] rounded-lg py-2.5 text-base font-medium hover:bg-[#EE9972] hover:text-white transition-colors"
             >
-              {isLoading ? <LoadingSpinner /> : 'Log in'}
+              {'Log in'}
             </button>
           </form>
           <div className="mt-6 text-center text-sm text-white">

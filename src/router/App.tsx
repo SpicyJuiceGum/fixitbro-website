@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "../context/AuthContext";
 import { WorkerAuthProvider } from "../context/WorkerAuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -10,7 +10,6 @@ import RoleProtectedRoute from "@/components/RoleProtectedRoute";
 import Index from "../landing/layouts/Index";
 import NotFound from "../landing/pages/NotFound";
 import About from "../landing/pages/About";
-import SignUpPage from '../landing/pages/SignUpPage';
 import Login from '../landing/pages/Login';
 import ForgotPassword from '../landing/pages/ForgotPassword';
 import OurServices from '../landing/pages/OurServices';
@@ -19,16 +18,18 @@ import Careers from '../landing/pages/Careers';
 import Help from '../landing/pages/Help';
 import Privacy from '../landing/pages/Privacy';
 import Reviews from '../landing/pages/Reviews';
-import WorkerApplication from '../landing/pages/WorkerApplication';
-import ClientDashboard from '../dashboard/pages/ClientDashboard';
-import WorkerDashboard from '../dashboard/pages/WorkerDashboard';
-import AdminDashboard from '../dashboard/pages/AdminDashboard';
-import AdminSignUpPage from '../landing/pages/AdminSignUpPage';
-import { DocumentUpload } from '@/components/worker/DocumentUpload';
-import TechnicianDashboard from '../dashboard/pages/TechnicianDashboard';
-import CarpentryDashboard from '../dashboard/pages/CarpentryDashboard';
-import PlumbingDashboard from '../dashboard/pages/PlumbingDashboard';
+import WorkerApplication from '../worker/pages/WorkerApplication';
+import ClientDashboard from '../client/pages/ClientDashboard';
+import { AdminDashboard } from '../admin/pages/AdminDashboard';
+import AdminSignUpPage from '../admin/pages/AdminSignUpPage';
 import { WorkerRoutes } from '../router/workerRoutes';
+import ChooseAccountType from '../landing/pages/ChooseAccountType';
+import { WaitingApproval } from '../worker/pages/WaitingApproval';
+import { WorkerSignUp } from '../worker/pages/WorkerSignUp';
+import { ClientSignUp } from '../client/pages/ClientSignUp';
+import CarpentryDashboard from '../client/pages/CarpentryDashboard';
+import TechnicianDashboard from '../client/pages/TechnicianDashboard';
+import PlumbingDashboard from '../client/pages/PlumbingDashboard';
 
 const queryClient = new QueryClient();
 
@@ -44,7 +45,6 @@ const App = () => (
               {/* Public Routes */}
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
-              <Route path="/signup" element={<SignUpPage />} />
               <Route path="/admin-signup" element={<AdminSignUpPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -55,17 +55,49 @@ const App = () => (
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/worker-application" element={<WorkerApplication />} />
+              <Route path="/choose-account-type" element={<ChooseAccountType />} />
+              <Route path="/waiting-approval" element={<WaitingApproval />} />
 
-              {/* Protected Routes */}
-              <Route path="/client-dashboard" element={<RoleProtectedRoute role="client"><ClientDashboard /></RoleProtectedRoute>} />
-              <Route path="/worker-dashboard" element={<RoleProtectedRoute role="worker"><WorkerDashboard /></RoleProtectedRoute>} />
-              <Route path="/admin-dashboard" element={<RoleProtectedRoute role="admin"><AdminDashboard /></RoleProtectedRoute>} />
-              <Route path="/dashboard/technician" element={<TechnicianDashboard />} />
+              {/* Protected Client Routes */}
+              <Route
+                path="/client/*"
+                element={
+                  <RoleProtectedRoute role="client">
+                    <Routes>
+                      <Route index element={<Navigate to="dashboard" replace />} />
+                      <Route path="dashboard" element={<ClientDashboard />} />
+                      <Route path="dashboard/technician" element={<TechnicianDashboard />} />
+                      <Route path="dashboard/carpentry" element={<CarpentryDashboard />} />
+                      <Route path="dashboard/plumbing" element={<PlumbingDashboard />} />
+                    </Routes>
+                  </RoleProtectedRoute>
+                }
+              />
+
+              {/* Protected Admin Routes */}
+              <Route path="/admin-dashboard" element={<AdminDashboard />} />
+              <Route
+                path="/admin/*"
+                element={
+                  <RoleProtectedRoute role="admin">
+                    <Routes>
+                      <Route path="dashboard" element={<AdminDashboard />} />
+                    </Routes>
+                  </RoleProtectedRoute>
+                }
+              />
+
+              {/* Worker Routes */}
+              <Route path="/worker/*" element={<WorkerRoutes />} />
+
+              {/* Service Dashboards */}
               <Route path="/dashboard/carpentry" element={<CarpentryDashboard />} />
+              <Route path="/dashboard/technician" element={<TechnicianDashboard />} />
               <Route path="/dashboard/plumbing" element={<PlumbingDashboard />} />
 
-              {/* Worker Nested Routes */}
-              <Route path="/worker/*" element={<WorkerRoutes />} />
+              {/* Signup Routes */}
+              <Route path="/worker/signup" element={<WorkerSignUp />} />
+              <Route path="/client/signup" element={<ClientSignUp />} />
 
               {/* Catch-all Route */}
               <Route path="*" element={<NotFound />} />

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Worker, WorkerStatus, WorkerRegistrationData, WorkerDocument } from '@/types/worker';
-import { auth, db, storage } from '@/lib/firebase';
+import { auth, db, storage } from '@/server/firebase';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword,

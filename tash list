@@ -1,0 +1,52 @@
+[33mcommit 5e1e4fe1a42ad9738f99e9b5ba3ee184a4edf658[m[33m ([m[1;32mdev/dabee/temp[m[33m)[m
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Fri May 16 07:46:09 2025 +0800
+
+    Partial updates: dashboards, auth, Supabase setup
+
+[33mcommit 01d00162f2c6619aef4e11fa9d5ce1f8399b1b64[m
+Merge: a2f542d 2bb425f
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Fri May 16 02:12:09 2025 +0800
+
+    Resolve merge conflicts by keeping remote (theirs) version
+
+[33mcommit a2f542dc6828c74ba0c96f6ec2c90ec649e0c773[m
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Thu May 15 21:45:04 2025 +0800
+
+    Initial full push of updated project
+
+[33mcommit 19c9b6e0e7b00a7f266acca46438f661d735c238[m
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Thu May 15 00:44:45 2025 +0800
+
+    Add ui users and trying to add worker verification
+
+[33mcommit 299cb702397fa5d3dd206c9d196d37138e78c545[m
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Sat May 10 12:32:03 2025 +0800
+
+    Add role-based authentication and separate dashboards for admin, client, and worker
+
+[33mcommit 3e898a8365218639a676068346e4f3ac37dda1de[m
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Tue May 6 23:26:46 2025 +0800
+
+    feat: add login authentication etc.
+
+[33mcommit 1d45579a54200787ffcf4af9de03f5501b639760[m
+Merge: e374740 1cb8823
+Author: dabee00 <gulay.cristian123@gmail.com>
+Date:   Mon May 5 14:40:02 2025 +0800
+
+    Merge pull request #1 from SpicyJuiceGum/dev/dabee/temp
+    
+    Dev/dabee/temp
+
+[33mcommit 1cb882316e9126709e4c2e75174ebffa3ffae7b1[m
+Merge: 29d532e e374740
+Author: dabee <cristiandavegulay@gmail.com>
+Date:   Mon May 5 14:38:58 2025 +0800
+
+    chore: update conflict

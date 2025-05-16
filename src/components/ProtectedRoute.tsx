@@ -1,7 +1,7 @@
 import { ReactNode, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import LoadingPage from '@/components/ui/LoadingPage';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -18,11 +18,7 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   }, [user, isLoading, navigate]);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <LoadingSpinner />
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   return user ? <>{children}</> : null;

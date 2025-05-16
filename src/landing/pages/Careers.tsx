@@ -56,7 +56,7 @@ const Careers = () => {
           </div>
 
           <div>
-            <h2 className="text-3xl font-bold mb-8">Who We’re Looking For</h2>
+            <h2 className="text-3xl font-bold mb-8">Who We’re Loeeeoking For</h2>
             <div className="space-y-6">
               {openPositions.map((position, index) => (
                 <div key={index} className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">

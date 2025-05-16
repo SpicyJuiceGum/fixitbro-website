@@ -9,7 +9,7 @@ import {
   UserCredential
 } from 'firebase/auth';
 import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore';
-import { app } from '../lib/firebase';
+import { app } from '../server/firebase';
 
 export type UserRole = 'admin' | 'worker' | 'client';
 
@@ -21,6 +21,7 @@ export interface UserProfile {
   role: UserRole;
   createdAt: string;
   isVerified: boolean;
+  phoneNumber?: string;
 }
 
 export interface AuthContextType {
@@ -102,7 +103,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastName,
       role,
       createdAt: new Date().toISOString(),
-      isVerified: role === 'admin' // Only admins are automatically verified
+      isVerified: role === 'admin', // Only admins are automatically verified
+      phoneNumber: undefined
     };
 
     console.log('Creating user profile:', userProfile);
