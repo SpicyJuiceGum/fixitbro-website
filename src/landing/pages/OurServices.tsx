@@ -29,7 +29,7 @@ const services = [
 ];
 
 const OurServices: React.FC = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const navigate = useNavigate();
 
   const handleServiceClick = (link: string, service: string) => {
@@ -85,27 +85,29 @@ const OurServices: React.FC = () => {
               {service.description}
             </p>
             <div className="flex justify-center mb-4">
-              <button
-                onClick={() => handleServiceClick(service.link, service.title)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-2xl shadow font-bold transition-colors
-                  ${index === 0 ? 'bg-[#495E57] text-white hover:bg-[#3a4844]' :
-                    index === 1 ? 'bg-[#FFD95F] text-black hover:bg-yellow-300' :
-                    'bg-[#495E57] text-white hover:bg-[#3a4844]'}
-                `}
-              >
-                <span className="text-sm">Get the service</span>
-                <svg
-                  width="20"
-                  height="19"
-                  viewBox="0 0 17 17"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M8.5 0L7.09 1.41L12.67 7H0V9H12.67L7.09 14.59L8.5 16L16 8.5L8.5 0Z"
-                    fill="#666666"
-                  />
-                </svg>
-              </button>
+              {!(userProfile?.role === 'worker' || userProfile?.role === 'admin') && (
+                <button
+                  onClick={() => handleServiceClick(service.link, service.title)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-2xl shadow font-bold transition-colors
+                    ${index === 0 ? 'bg-[#495E57] text-white hover:bg-[#3a4844]' :
+                      index === 1 ? 'bg-[#FFD95F] text-black hover:bg-yellow-300' :
+                      'bg-[#495E57] text-white hover:bg-[#3a4844]'}
+                  `}
+                >
+                  <span className="text-sm">Get the service</span>
+                  <svg
+                    width="20"
+                    height="19"
+                    viewBox="0 0 17 17"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M8.5 0L7.09 1.41L12.67 7H0V9H12.67L7.09 14.59L8.5 16L16 8.5L8.5 0Z"
+                      fill="#666666"
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
           </div>
         ))}

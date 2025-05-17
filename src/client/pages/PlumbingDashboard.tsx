@@ -4,9 +4,9 @@ import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 
 const plumbers = [
-  { name: 'Perry Ward', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/585419/pexels-photo-585419.jpeg' },
-  { name: 'Grant Williams', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/414609/pexels-photo-414609.jpeg' },
-  { name: 'John Kerr', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/372810/pexels-photo-372810.jpeg' },
+  { id: 'worker7', name: 'Perry Ward', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/585419/pexels-photo-585419.jpeg' },
+  { id: 'worker8', name: 'Grant Williams', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/414609/pexels-photo-414609.jpeg' },
+  { id: 'worker9', name: 'John Kerr', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/372810/pexels-photo-372810.jpeg' },
 ];
 
 const PlumbingDashboard = () => {
@@ -26,7 +26,11 @@ const PlumbingDashboard = () => {
         <h2 className="text-2xl font-bold mb-6 bg-yellow-100 px-8 py-3 rounded-xl">Select a Worker</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
           {plumbers.map((plumber, idx) => (
-            <div key={idx} className="rounded-2xl shadow-xl overflow-hidden w-72 h-72 relative group cursor-pointer">
+            <div
+              key={plumber.id || idx}
+              className="rounded-2xl shadow-xl overflow-hidden w-72 h-72 relative group cursor-pointer"
+              onClick={() => navigate(`/service-schedule/${plumber.id || idx}`)}
+            >
               <img src={plumber.img} alt={plumber.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-60 p-4 text-white">
                 <div className="font-bold text-lg">{plumber.name}</div>

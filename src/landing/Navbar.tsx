@@ -6,7 +6,7 @@ import LoadingPage from '@/components/ui/LoadingPage';
 import React from "react";
 
 export const Navbar = () => {
-  const { user, logout } = useAuth();
+  const { user, userProfile, logout } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
@@ -60,7 +60,16 @@ export const Navbar = () => {
           About us
         </Link>
         {user && (
-          <Link to="/" className="text-base text-gray-600 hover:text-gray-900 transition-colors">
+          <Link
+            to={
+              userProfile?.role === 'worker'
+                ? '/worker/dashboard'
+                : userProfile?.role === 'admin'
+                ? '/admin-dashboard'
+                : '/client/dashboard'
+            }
+            className="text-base text-gray-600 hover:text-gray-900 transition-colors"
+          >
             Dashboard
           </Link>
         )}

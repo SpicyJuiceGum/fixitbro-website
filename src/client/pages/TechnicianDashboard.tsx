@@ -4,9 +4,9 @@ import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 
 const technicians = [
-  { name: 'Anthony V. Delgado', location: 'Gingoog, Misamis Oriental', img: 'https://images.pexels.com/photos/3768913/pexels-photo-3768913.jpeg' },
-  { name: 'Juan L. Solomon', location: 'Capistrano, Cagayan de Oro', img: 'https://images.pexels.com/photos/4254160/pexels-photo-4254160.jpeg' },
-  { name: 'Ronald R. Herrera', location: 'Lapasan, Cagayan de Oro', img: 'https://images.pexels.com/photos/3825586/pexels-photo-3825586.jpeg' },
+  { id: 'worker4', name: 'Anthony V. Delgado', location: 'Gingoog, Misamis Oriental', img: 'https://images.pexels.com/photos/3768913/pexels-photo-3768913.jpeg' },
+  { id: 'worker5', name: 'Juan L. Solomon', location: 'Capistrano, Cagayan de Oro', img: 'https://images.pexels.com/photos/4254160/pexels-photo-4254160.jpeg' },
+  { id: 'worker6', name: 'Ronald R. Herrera', location: 'Lapasan, Cagayan de Oro', img: 'https://images.pexels.com/photos/3825586/pexels-photo-3825586.jpeg' },
 ];
 
 const TechnicianDashboard = () => {
@@ -26,7 +26,11 @@ const TechnicianDashboard = () => {
         <h2 className="text-2xl font-bold mb-6 bg-yellow-100 px-8 py-3 rounded-xl">Select a Worker</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
           {technicians.map((tech, idx) => (
-            <div key={idx} className="rounded-2xl shadow-xl overflow-hidden w-72 h-72 relative group cursor-pointer">
+            <div
+              key={tech.id || idx}
+              className="rounded-2xl shadow-xl overflow-hidden w-72 h-72 relative group cursor-pointer"
+              onClick={() => navigate(`/service-schedule/${tech.id || idx}`)}
+            >
               <img src={tech.img} alt={tech.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-60 p-4 text-white">
                 <div className="font-bold text-lg">{tech.name}</div>

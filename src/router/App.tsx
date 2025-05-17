@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "../context/AuthContext";
 import { WorkerAuthProvider } from "../context/WorkerAuthContext";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import RoleProtectedRoute from "@/components/RoleProtectedRoute";
+import { ProtectedRoute } from "@/worker/ProtectedRoute";
+import RoleProtectedRoute from "@/worker/pages/RoleProtectedRoute";
 import Index from "../landing/layouts/Index";
 import NotFound from "../landing/pages/NotFound";
 import About from "../landing/pages/About";
@@ -19,7 +19,7 @@ import Help from '../landing/pages/Help';
 import Privacy from '../landing/pages/Privacy';
 import Reviews from '../landing/pages/Reviews';
 import WorkerApplication from '../worker/pages/WorkerApplication';
-import ClientDashboard from '../client/pages/ClientDashboard';
+import { ClientDashboard } from '../client/pages/ClientDashboard';
 import { AdminDashboard } from '../admin/pages/AdminDashboard';
 import AdminSignUpPage from '../admin/pages/AdminSignUpPage';
 import { WorkerRoutes } from '../router/workerRoutes';
@@ -30,6 +30,7 @@ import { ClientSignUp } from '../client/pages/ClientSignUp';
 import CarpentryDashboard from '../client/pages/CarpentryDashboard';
 import TechnicianDashboard from '../client/pages/TechnicianDashboard';
 import PlumbingDashboard from '../client/pages/PlumbingDashboard';
+import { ServiceSchedule } from '../client/pages/ServiceSchedule';
 
 const queryClient = new QueryClient();
 
@@ -94,6 +95,9 @@ const App = () => (
               <Route path="/dashboard/carpentry" element={<CarpentryDashboard />} />
               <Route path="/dashboard/technician" element={<TechnicianDashboard />} />
               <Route path="/dashboard/plumbing" element={<PlumbingDashboard />} />
+
+              {/* Service Schedule Route */}
+              <Route path="/service-schedule/:workerId" element={<ServiceSchedule />} />
 
               {/* Signup Routes */}
               <Route path="/worker/signup" element={<WorkerSignUp />} />

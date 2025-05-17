@@ -1,8 +1,8 @@
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
-import { WorkerRegistrationForm } from '@/components/worker/WorkerRegistrationForm';
-import { DocumentUpload } from '@/components/worker/DocumentUpload';
-import { ProtectedRoute } from '@/components/worker/ProtectedRoute';
+import { WorkerRegistrationForm } from '@/worker/pages/WorkerRegistrationForm';
+import { DocumentUpload } from '@/worker/DocumentUpload';
+import { ProtectedRoute } from '@/worker/ProtectedRoute';
 import WorkerLogin from '@/worker/pages/Login';
 // import { WorkerLoginForm } from '@/components/worker/WorkerLoginForm';
 
