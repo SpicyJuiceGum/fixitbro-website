@@ -4,9 +4,9 @@ import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 
 const technicians = [
-  { id: 'worker4', name: 'Anthony V. Delgado', location: 'Gingoog, Misamis Oriental', img: 'https://images.pexels.com/photos/3768913/pexels-photo-3768913.jpeg' },
-  { id: 'worker5', name: 'Juan L. Solomon', location: 'Capistrano, Cagayan de Oro', img: 'https://images.pexels.com/photos/4254160/pexels-photo-4254160.jpeg' },
-  { id: 'worker6', name: 'Ronald R. Herrera', location: 'Lapasan, Cagayan de Oro', img: 'https://images.pexels.com/photos/3825586/pexels-photo-3825586.jpeg' },
+  { id: 'worker4', name: 'Anthony V. Delgado', location: 'Masterson Ave, Cagayan de Oro', img: 'https://images.pexels.com/photos/6263144/pexels-photo-6263144.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker5', name: 'Juan L. Solomon', location: 'Capistrano, Cagayan de Oro', img: 'https://images.pexels.com/photos/4340696/pexels-photo-4340696.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker6', name: 'Ronald R. Herrera', location: 'Lapasan, Cagayan de Oro', img: 'https://images.pexels.com/photos/6474343/pexels-photo-6474343.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
 ];
 
 const TechnicianDashboard = () => {
@@ -14,7 +14,7 @@ const TechnicianDashboard = () => {
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center py-12">
+      <div className="min-h-screen flex flex-col items-center py-12">
         <button
           onClick={() => navigate('/our-services')}
           className="mb-6 px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-full font-medium shadow"

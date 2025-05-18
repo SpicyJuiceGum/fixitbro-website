@@ -4,9 +4,9 @@ import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 
 const carpenters = [
-  { id: 'worker1', name: 'Elder S. Rodriguez', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/209235/pexels-photo-209235.jpeg' },
-  { id: 'worker2', name: 'Eric D. Jones', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/209230/pexels-photo-209230.jpeg' },
-  { id: 'worker3', name: 'Terry R. O Gara', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/209234/pexels-photo-209234.jpeg' },
+  { id: 'worker1', name: 'Elder S. Rodriguez', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/824300/pexels-photo-824300.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker2', name: 'Eric D. Jones', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/9242209/pexels-photo-9242209.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker3', name: 'Terry R. O Gara', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/5974405/pexels-photo-5974405.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
 ];
 
 const CarpentryDashboard = () => {
@@ -14,7 +14,7 @@ const CarpentryDashboard = () => {
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center py-12">
+      <div className="min-h-screen flex flex-col items-center py-12">
         <button
           onClick={() => navigate('/our-services')}
           className="mb-6 px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-full font-medium shadow"
