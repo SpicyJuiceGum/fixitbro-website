@@ -18,6 +18,9 @@ export const ServiceSchedule: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState('');
   const [booking, setBooking] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth());
+  const [calendarYear, setCalendarYear] = useState(new Date().getFullYear());
 
   useEffect(() => {
     const fetchWorker = async () => {
@@ -77,12 +80,30 @@ export const ServiceSchedule: React.FC = () => {
     }
   };
 
-  // Mock calendar for January
-  const daysInMonth = 31;
-  const today = new Date();
-  const thisMonth = today.getMonth();
-  const thisYear = today.getFullYear();
-  const calendarDays = Array.from({ length: daysInMonth }, (_, i) => new Date(thisYear, thisMonth, i + 1));
+  // Helper to get days in a month
+  function getDaysInMonth(month: number, year: number) {
+    return new Date(year, month + 1, 0).getDate();
+  }
+
+  // Helper to check if the displayed month/year is the current month/year
+  const isCurrentMonth = calendarMonth === new Date().getMonth() && calendarYear === new Date().getFullYear();
+
+  // Generate the days for the selected month/year
+  const daysInMonth = getDaysInMonth(calendarMonth, calendarYear);
+  const calendarDays = Array.from({ length: daysInMonth }, (_, i) => new Date(calendarYear, calendarMonth, i + 1));
+
+  // Weekday headers (Monday to Sunday)
+  const weekdayHeaders = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  // Find the weekday index of the 1st day of the month (0=Sunday, 1=Monday, ..., 6=Saturday)
+  const firstDayOfMonth = new Date(calendarYear, calendarMonth, 1);
+  let startDay = firstDayOfMonth.getDay(); // 0 (Sun) - 6 (Sat)
+
+  // Adjust so that Monday is 0, Sunday is 6
+  startDay = (startDay + 6) % 7;
+
+  // Create empty slots for days before the 1st
+  const emptySlots = Array.from({ length: startDay });
 
   if (loading) return <LoadingPage />;
 
@@ -151,8 +172,14 @@ export const ServiceSchedule: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-3 bg-yellow-400 hover:bg-yellow-500 text-white rounded-full text-lg font-semibold transition disabled:opacity-60"
+                className="w-full py-3 text-white rounded-full text-lg font-semibold transition disabled:opacity-60"
+                style={{
+                  backgroundColor: isHovered ? '#dc2626' : '#495E57',
+                  cursor: booking ? 'not-allowed' : 'pointer',
+                }}
                 disabled={booking}
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
               >
                 {booking ? 'Booking...' : 'Confirm Booking'}
               </button>
@@ -168,13 +195,47 @@ export const ServiceSchedule: React.FC = () => {
                 <span className="text-lg font-semibold">Select a Date</span>
               </div>
               <div className="flex items-center justify-between mb-2">
-                <button className="rounded-full bg-white w-8 h-8 flex items-center justify-center shadow" disabled>{'<'}</button>
-                <span className="font-semibold">{today.toLocaleString('default', { month: 'long' })}</span>
-                <button className="rounded-full bg-white w-8 h-8 flex items-center justify-center shadow" disabled>{'>'}</button>
+                <button
+                  className="rounded-full bg-white w-8 h-8 flex items-center justify-center shadow"
+                  disabled={isCurrentMonth}
+                  onClick={() => {
+                    if (!isCurrentMonth) {
+                      if (calendarMonth === 0) {
+                        setCalendarMonth(11);
+                        setCalendarYear(calendarYear - 1);
+                      } else {
+                        setCalendarMonth(calendarMonth - 1);
+                      }
+                    }
+                  }}
+                  type="button"
+                >
+                  {'<'}
+                </button>
+                <span className="font-semibold">
+                  {new Date(calendarYear, calendarMonth).toLocaleString('default', { month: 'long', year: 'numeric' })}
+                </span>
+                <button
+                  className="rounded-full bg-white w-8 h-8 flex items-center justify-center shadow"
+                  onClick={() => {
+                    if (calendarMonth === 11) {
+                      setCalendarMonth(0);
+                      setCalendarYear(calendarYear + 1);
+                    } else {
+                      setCalendarMonth(calendarMonth + 1);
+                    }
+                  }}
+                  type="button"
+                >
+                  {'>'}
+                </button>
               </div>
               <div className="grid grid-cols-7 gap-1 text-center">
-                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+                {weekdayHeaders.map(d => (
                   <div key={d} className="font-semibold text-gray-700 py-1">{d}</div>
+                ))}
+                {emptySlots.map((_, idx) => (
+                  <div key={`empty-${idx}`} />
                 ))}
                 {calendarDays.map(date => (
                   <button
@@ -182,6 +243,10 @@ export const ServiceSchedule: React.FC = () => {
                     className={`py-2 rounded-full ${selectedDate?.toDateString() === date.toDateString() ? 'bg-yellow-400 text-white font-bold' : 'bg-white text-gray-700'} transition`}
                     onClick={() => setSelectedDate(date)}
                     type="button"
+                    disabled={
+                      // Disable days before today if in the current month/year
+                      (calendarYear === new Date().getFullYear() && calendarMonth === new Date().getMonth() && date.getDate() < new Date().getDate())
+                    }
                   >
                     {date.getDate()}
                   </button>

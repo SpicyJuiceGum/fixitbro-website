@@ -4,9 +4,9 @@ import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 
 const carpenters = [
-  { id: 'worker1', name: 'Elder S. Rodriguez', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/824300/pexels-photo-824300.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
-  { id: 'worker2', name: 'Eric D. Jones', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/9242209/pexels-photo-9242209.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
-  { id: 'worker3', name: 'Terry R. O Gara', location: 'Cagayan de Oro', img: 'https://images.pexels.com/photos/5974405/pexels-photo-5974405.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker1', name: 'Elder S. Rodriguez', location: 'Lumbia, Cagayan de Oro', img: 'https://images.pexels.com/photos/824300/pexels-photo-824300.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker2', name: 'Eric D. Jones', location: 'Carmen, Cagayan de Oro', img: 'https://images.pexels.com/photos/9242209/pexels-photo-9242209.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker3', name: 'Terry R. O Gara', location: 'Lapasan,Cagayan de Oro', img: 'https://images.pexels.com/photos/5974405/pexels-photo-5974405.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
 ];
 
 const CarpentryDashboard = () => {
@@ -29,7 +29,7 @@ const CarpentryDashboard = () => {
             <div
               key={carp.id || idx}
               className="rounded-2xl shadow-xl overflow-hidden w-72 h-72 relative group cursor-pointer"
-              onClick={() => navigate(`/service-schedule/${carp.id || idx}`)}
+              onClick={() => navigate(`/service-schedule/${carp.id}`)}
             >
               <img src={carp.img} alt={carp.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-60 p-4 text-white">

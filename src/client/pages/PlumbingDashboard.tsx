@@ -4,7 +4,7 @@ import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 
 const plumbers = [
-  { id: 'worker7', name: 'Perry Ward', location: 'Balulang Cagayan de Oro', img: 'https://images.pexels.com/photos/4487595/pexels-photo-4487595.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
+  { id: 'worker7', name: 'Perry Ward', location: 'Balulang, Cagayan de Oro', img: 'https://images.pexels.com/photos/4487595/pexels-photo-4487595.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
   { id: 'worker8', name: 'Grant Williams', location: 'Carmen, Cagayan de Oro', img: 'https://images.pexels.com/photos/4484071/pexels-photo-4484071.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
   { id: 'worker9', name: 'John Kerr', location: 'Lapasan, Cagayan de Oro', img: 'https://images.pexels.com/photos/1139743/pexels-photo-1139743.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
 ];
