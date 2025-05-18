@@ -1,0 +1,42 @@
+import { ServiceCard } from "../../components/ui/ServiceCard";
+
+export const Services = () => {
+  const services = [
+    {
+      image: "https://cdn.builder.io/api/v1/image/assets/TEMP/83b73e0bab97db16eb10d557a48d88cddb0715a3?placeholderIfAbsent=true",
+      title: "Carpentry",
+      description:
+        "Skilled woodwork and repairs, fixes to home improvements.",
+      link: "/services/carpentry",
+    },
+    {
+      image: "https://cdn.builder.io/api/v1/image/assets/TEMP/a49e017dc7543f730eaa4a50ce7a024d883ef46c?placeholderIfAbsent=true",
+      title: "Technician",
+      description:
+        "Expert troubleshooting and repair for electrical and electronic appliances.",
+      link: "/dashboard/technician",
+    },
+    {
+      image: "https://cdn.builder.io/api/v1/image/assets/TEMP/f94529bd55e0cbe03d60909bb34877c94e95be8e?placeholderIfAbsent=true",
+      title: "Plumbing",
+      description:
+        "Reliable pipe installation, leak repairs, and drainage solutions.",
+      link: "/services/plumbing",
+    },
+  ];
+
+  return (
+    <section className="text-center mt-[5px] mb-10 rounded-[40px]">
+      <div className="flex justify-center gap-10 mt-[50px] max-md:flex-col max-md:items-center rounded-[40px]">
+        {services.map((service, index) => (
+          <ServiceCard
+            key={index}
+            image={service.image}
+            title={service.title}
+            description={service.description}
+          />
+        ))}
+      </div>
+    </section>
+  );
+};
