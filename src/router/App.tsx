@@ -22,7 +22,6 @@ import WorkerApplication from '../worker/pages/WorkerApplication';
 import { ClientDashboard } from '../client/pages/ClientDashboard';
 import { AdminDashboard } from '../admin/pages/AdminDashboard';
 import AdminSignUpPage from '../admin/pages/AdminSignUpPage';
-import { WorkerRoutes } from '../router/workerRoutes';
 import ChooseAccountType from '../landing/pages/ChooseAccountType';
 import { WaitingApproval } from '../worker/pages/WaitingApproval';
 import { WorkerSignUp } from '../worker/pages/WorkerSignUp';
@@ -31,6 +30,11 @@ import CarpentryDashboard from '../client/pages/CarpentryDashboard';
 import TechnicianDashboard from '../client/pages/TechnicianDashboard';
 import PlumbingDashboard from '../client/pages/PlumbingDashboard';
 import { ServiceSchedule } from '../client/pages/ServiceSchedule';
+import { WorkerRegistrationForm } from '@/worker/pages/WorkerRegistrationForm';
+import { DocumentUpload } from '@/worker/DocumentUpload';
+import { WorkerLogin } from '@/worker/pages/Login';
+import WorkerDashboard from '@/worker/pages/Dashboard';
+import React from 'react';
 
 const queryClient = new QueryClient();
 
@@ -76,7 +80,6 @@ const App = () => (
               />
 
               {/* Protected Admin Routes */}
-              <Route path="/admin-dashboard" element={<AdminDashboard />} />
               <Route
                 path="/admin/*"
                 element={
@@ -89,7 +92,29 @@ const App = () => (
               />
 
               {/* Worker Routes */}
-              <Route path="/worker/*" element={<WorkerRoutes />} />
+              <Route path="/worker/*" element={
+                <ProtectedRoute>
+                  <Routes>
+                    <Route path="register" element={<WorkerRegistrationForm />} />
+                    <Route path="login" element={<WorkerLogin />} />
+                    <Route path="rejected" element={<div>Application Rejected Page (To be implemented)</div>} />
+                    <Route path="documents" element={<DocumentUpload />} />
+                    <Route path="waiting-approval" element={<WaitingApproval />} />
+                    <Route
+                      path="dashboard/*"
+                      element={
+                        <ProtectedRoute requireVerification>
+                          <React.Suspense fallback={<div>Loading...</div>}>
+                            <React.Fragment>
+                              <WorkerDashboard />
+                            </React.Fragment>
+                          </React.Suspense>
+                        </ProtectedRoute>
+                      }
+                    />
+                  </Routes>
+                </ProtectedRoute>
+              } />
 
               {/* Service Dashboards */}
               <Route path="/dashboard/carpentry" element={<CarpentryDashboard />} />

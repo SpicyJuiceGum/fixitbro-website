@@ -1,10 +1,22 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 
 export const WaitingApproval: React.FC = () => {
   const navigate = useNavigate();
+
+  // Listen for dashboard refresh events
+  useEffect(() => {
+    const handleDashboardRefresh = (event: CustomEvent) => {
+      console.log('Dashboard refresh event received:', event.detail);
+      // Refresh the page to show updated status
+      window.location.reload();
+    };
+
+    window.addEventListener('dashboardRefresh', handleDashboardRefresh);
+    return () => window.removeEventListener('dashboardRefresh', handleDashboardRefresh);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f8f8]">
@@ -18,10 +30,10 @@ export const WaitingApproval: React.FC = () => {
           </p>
           <div className="space-y-4">
             <button
-              onClick={() => navigate('/worker/login')}
-              className="w-full py-3 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-white font-bold text-lg shadow transition"
+              onClick={() => navigate('/worker/documents')}
+              className="w-full py-3 rounded-xl bg-blue-500 text-white hover:bg-blue-600 font-bold text-lg shadow transition"
             >
-              Back to Login
+              Resubmit Documents
             </button>
             <button
               onClick={() => navigate('/')}

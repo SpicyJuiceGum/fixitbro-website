@@ -45,7 +45,7 @@ const Login: React.FC = () => {
         switch (userProfile.role) {
           case 'admin':
             console.log('Redirecting to admin dashboard');
-            navigate('/admin-dashboard');
+            navigate('/admin/dashboard');
             break;
           case 'worker':
             console.log('Checking worker verification status');
@@ -54,7 +54,7 @@ const Login: React.FC = () => {
               navigate('/worker/documents');
             } else {
               console.log('Worker verified, redirecting to dashboard');
-              navigate('/worker-dashboard');
+              navigate('/worker/dashboard');
             }
             break;
           case 'client':

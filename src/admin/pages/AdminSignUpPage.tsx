@@ -55,23 +55,22 @@ const AdminSignUpPage: React.FC = () => {
         formData.password
       );
       const user = userCredential.user;
-      await setDoc(doc(db, 'admins', user.uid), {
+      // Create admin profile in both collections
+      const adminProfile = {
         uid: user.uid,
         email: formData.email,
         firstName: formData.firstName,
         lastName: formData.lastName,
         phoneNumber: formData.phoneNumber,
-        role: 'admin',
+        role: 'admin' as const,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
-      });
-      await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid,
-        email: formData.email,
-        role: 'admin',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      });
+      };
+      
+      await Promise.all([
+        setDoc(doc(db, 'admins', user.uid), adminProfile),
+        setDoc(doc(db, 'users', user.uid), adminProfile)
+      ]);
       toast({
         title: "Success",
         description: "Admin account created successfully!",

@@ -42,9 +42,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     if (requireVerification && worker && worker.status !== WorkerStatus.VERIFIED) {
       switch (worker.status) {
         case WorkerStatus.PENDING_VERIFICATION:
-          return <Navigate to="/worker/register" replace />;
+          return <Navigate to="/documents" replace />;
         case WorkerStatus.UNDER_REVIEW:
-          return <Navigate to="/worker/documents" replace />;
+          return <Navigate to="/documents" replace />;
         case WorkerStatus.REJECTED:
           return <Navigate to="/worker/rejected" replace />;
         default:
