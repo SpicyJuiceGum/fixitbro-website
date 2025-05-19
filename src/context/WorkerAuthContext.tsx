@@ -7,7 +7,7 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 interface WorkerAuthContextType {
@@ -155,11 +155,21 @@ export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         uploadedAt: new Date()
       };
 
-      await updateDoc(doc(db, 'workers', worker.id), {
-        documents: [...worker.documents, document],
+      // Use arrayUnion to safely add the document to the array
+      const workerRef = doc(db, 'workers', worker.id);
+      await updateDoc(workerRef, {
+        documents: arrayUnion(document),
         status: WorkerStatus.UNDER_REVIEW,
         updatedAt: new Date()
       });
+
+      // Update local state to reflect the change
+      setWorker(prev => prev ? {
+        ...prev,
+        documents: [...(prev.documents || []), document],
+        status: WorkerStatus.UNDER_REVIEW,
+        updatedAt: new Date()
+      } : null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred during document upload');
       throw err;

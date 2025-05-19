@@ -101,17 +101,19 @@ export const AdminDashboard: React.FC = () => {
       const workersSnapshot = await getDocs(workersQuery);
       const totalWorkers = workersSnapshot.size;
 
-      // Get pending workers with their documents
+      // Get pending and under review workers with their documents
       console.log('Total workers found:', workersSnapshot.docs.length);
       const pendingWorkersList = workersSnapshot.docs
         .filter(doc => {
           const worker = doc.data();
           console.log('Checking worker:', worker.id, 'Status:', worker.status);
-          const isPending = worker.status === WorkerStatus.PENDING_VERIFICATION;
-          if (isPending) {
-            console.log('Found pending worker:', worker);
+          const isPendingOrUnderReview = 
+            worker.status === WorkerStatus.PENDING_VERIFICATION || 
+            worker.status === WorkerStatus.UNDER_REVIEW;
+          if (isPendingOrUnderReview) {
+            console.log('Found worker requiring review:', worker);
           }
-          return isPending;
+          return isPendingOrUnderReview;
         })
         .map(doc => {
           const worker = doc.data();
@@ -309,15 +311,26 @@ export const AdminDashboard: React.FC = () => {
                       <td className="px-2 py-2 align-middle">{worker.jobTitle}</td>
                       <td className="px-2 py-2 align-middle">{worker.createdAt ? new Date(worker.createdAt).toLocaleDateString() : '-'}</td>
                       <td className="px-2 py-2 align-middle">{worker.phoneNumber || '-'}</td>
+                      <td className="px-2 py-2 align-middle">
+                        <div className="flex flex-col gap-1">
+                          {worker.documents && worker.documents.length > 0 ? (
+                            worker.documents.map((doc, index) => (
+                              <a
+                                key={index}
+                                href={doc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-600 hover:underline font-medium text-sm"
+                              >
+                                [{doc.type}]
+                              </a>
+                            ))
+                          ) : (
+                            <span className="text-gray-500">No documents</span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-2 py-2 align-middle flex items-center gap-2">
-                        <a
-                          href={worker.documents && worker.documents[0] ? worker.documents[0].url : '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline font-medium"
-                        >
-                          [View Credentials]
-                        </a>
                         <button
                           onClick={() => handleVerifyWorker(worker.id)}
                           className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-sm"
