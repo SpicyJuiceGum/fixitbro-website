@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { db } from '@/server/firebase';
 import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "firebase/firestore";
 import LoadingPage from '@/components/ui/LoadingPage';
+import { WorkerStatus } from '@/types/worker';
+
+interface DashboardStats {
+  totalUsers: number;
+  totalWorkers: number;
+  activeUsersToday: number;
+  activeWorkersToday: number;
+  totalBookings: number;
+  pendingRequests: number;
+}
 
 interface DashboardStats {
   totalUsers: number;
@@ -33,17 +40,7 @@ interface PendingWorker {
   phoneNumber?: string;
 }
 
-interface AdminSignUpFormData {
-  email: string;
-  password: string;
-  confirmPassword: string;
-  firstName: string;
-  lastName: string;
-  invitationCode: string;
-}
-
 export const AdminDashboard: React.FC = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [stats, setStats] = useState<DashboardStats>({
     totalUsers: 0,
@@ -55,20 +52,26 @@ export const AdminDashboard: React.FC = () => {
   });
   const [pendingWorkers, setPendingWorkers] = useState<PendingWorker[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showSignUp, setShowSignUp] = useState(false);
-  const [signUpFormData, setSignUpFormData] = useState<AdminSignUpFormData>({
-    email: '',
-    password: '',
-    confirmPassword: '',
-    firstName: '',
-    lastName: '',
-    invitationCode: ''
-  });
-  const [signUpLoading, setSignUpLoading] = useState(false);
   const [selectedWorkerIds, setSelectedWorkerIds] = useState<string[]>([]);
 
   useEffect(() => {
     fetchDashboardData();
+
+    // Define the custom event type
+    type DashboardRefreshEvent = CustomEvent<{ message?: string }>;
+    
+    // Listen for dashboard refresh events
+    const handleRefresh = (event: Event) => {
+      const customEvent = event as unknown as DashboardRefreshEvent;
+      console.log('Dashboard refresh event received:', customEvent.detail);
+      fetchDashboardData();
+    };
+    
+    // Use type assertion to handle custom event
+    window.addEventListener('dashboardRefresh', handleRefresh as EventListener);
+    return () => {
+      window.removeEventListener('dashboardRefresh', handleRefresh as EventListener);
+    };
   }, []);
 
   const fetchDashboardData = async () => {
@@ -96,11 +99,36 @@ export const AdminDashboard: React.FC = () => {
       // Fetch workers from Firestore
       const workersQuery = query(collection(db, 'workers'));
       const workersSnapshot = await getDocs(workersQuery);
-      const workersData = workersSnapshot.docs.map(doc => doc.data());
+      const totalWorkers = workersSnapshot.size;
 
-      // Calculate worker statistics
-      const totalWorkers = workersData.length;
-      const pendingWorkers = workersData.filter(w => w.status === 'pending_verification').length;
+      // Get pending workers with their documents
+      console.log('Total workers found:', workersSnapshot.docs.length);
+      const pendingWorkersList = workersSnapshot.docs
+        .filter(doc => {
+          const worker = doc.data();
+          console.log('Checking worker:', worker.id, 'Status:', worker.status);
+          const isPending = worker.status === WorkerStatus.PENDING_VERIFICATION;
+          if (isPending) {
+            console.log('Found pending worker:', worker);
+          }
+          return isPending;
+        })
+        .map(doc => {
+          const worker = doc.data();
+          return {
+            id: doc.id, // Use Firestore document ID
+            firstName: worker.first_name || worker.firstName || '',
+            lastName: worker.last_name || worker.lastName || '',
+            email: worker.email || '',
+            jobTitle: worker.job_title || worker.jobTitle || '',
+            documents: worker.documents || [],
+            createdAt: worker.created_at || worker.createdAt || new Date().toISOString(),
+            phoneNumber: worker.phone_number || worker.phoneNumber || ''
+          };
+        });
+
+      // Calculate statistics
+      const pendingWorkersCount = pendingWorkersList.length;
 
       // Fetch active workers today
       const activeWorkersQuery = query(
@@ -121,22 +149,8 @@ export const AdminDashboard: React.FC = () => {
         activeUsersToday,
         activeWorkersToday,
         totalBookings,
-        pendingRequests: pendingWorkers
+        pendingRequests: pendingWorkersCount
       });
-
-      // Get pending workers with their documents
-      const pendingWorkersList = workersData
-        .filter(w => w.status === 'pending_verification')
-        .map(worker => ({
-          id: worker.id || worker.uid, // Firestore may use 'id' or 'uid'
-          firstName: worker.first_name || worker.firstName,
-          lastName: worker.last_name || worker.lastName,
-          email: worker.email,
-          jobTitle: worker.job_title || worker.jobTitle,
-          documents: worker.documents || [],
-          createdAt: worker.created_at || worker.createdAt,
-          phoneNumber: worker.phone_number || worker.phoneNumber
-        }));
 
       setPendingWorkers(pendingWorkersList);
 
@@ -155,13 +169,14 @@ export const AdminDashboard: React.FC = () => {
   const handleVerifyWorker = async (workerId: string) => {
     try {
       // Update worker status in Firestore
-      await updateDoc(doc(db, 'workers', workerId), { status: 'active' });
-
+      await updateDoc(doc(db, 'workers', workerId), { 
+        status: WorkerStatus.VERIFIED,
+        verified_at: new Date().toISOString()
+      });
       toast({
         title: "Success",
         description: "Worker verified successfully",
       });
-
       // Refresh dashboard data
       fetchDashboardData();
     } catch (error: any) {
@@ -173,111 +188,25 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleSignUpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setSignUpFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const validateSignUpForm = (): boolean => {
-    if (signUpFormData.password !== signUpFormData.confirmPassword) {
-      toast({
-        title: "Error",
-        description: "Passwords do not match",
-        variant: "destructive",
-      });
-      return false;
-    }
-
-    if (signUpFormData.password.length < 8) {
-      toast({
-        title: "Error",
-        description: "Password must be at least 8 characters long",
-        variant: "destructive",
-      });
-      return false;
-    }
-
-    if (signUpFormData.invitationCode !== import.meta.env.VITE_ADMIN_INVITATION_CODE) {
-      toast({
-        title: "Error",
-        description: "Invalid invitation code",
-        variant: "destructive",
-      });
-      return false;
-    }
-
-    return true;
-  };
-
-  const handleSignUpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateSignUpForm()) {
-      return;
-    }
-
-    setSignUpLoading(true);
-    
+  const handleRejectWorker = async (workerId: string) => {
     try {
-      // Create admin user in Firebase
-      const auth = getAuth();
-      let userCredential;
-      try {
-        userCredential = await createUserWithEmailAndPassword(
-          auth,
-          signUpFormData.email,
-          signUpFormData.password
-        );
-      } catch (error) {
-        throw error;
-      }
-      const user = userCredential.user;
-
-      // Create admin profile in Firestore
-      await setDoc(doc(db, "users", user.uid), {
-        id: user.uid,
-        email: signUpFormData.email,
-        first_name: signUpFormData.firstName,
-        last_name: signUpFormData.lastName,
-        role: "admin",
-        created_at: new Date().toISOString(),
+      // Update worker status in Firestore
+      await updateDoc(doc(db, 'workers', workerId), { 
+        status: 'rejected',
+        rejected_at: new Date().toISOString()
       });
-
       toast({
         title: "Success",
-        description: "Admin account created successfully!",
+        description: "Worker application rejected successfully",
       });
-
-      setShowSignUp(false);
-      setSignUpFormData({
-        email: '',
-        password: '',
-        confirmPassword: '',
-        firstName: '',
-        lastName: '',
-        invitationCode: ''
-      });
-
       // Refresh dashboard data
       fetchDashboardData();
     } catch (error: any) {
-      let errorMessage = "Failed to create admin account. Please try again.";
-      
-      if (error.code === "auth/email-already-in-use") {
-        errorMessage = "This email is already registered.";
-      } else if (error.code === "auth/invalid-email") {
-        errorMessage = "Please enter a valid email address.";
-      } else if (error.code === "auth/weak-password") {
-        errorMessage = "Password is too weak. Please use a stronger password.";
-      }
-
       toast({
         title: "Error",
-        description: errorMessage,
+        description: error.message || "Failed to reject worker",
         variant: "destructive",
       });
-    } finally {
-      setSignUpLoading(false);
     }
   };
 
@@ -297,13 +226,6 @@ export const AdminDashboard: React.FC = () => {
     } else {
       setSelectedWorkerIds(pendingWorkers.map((w) => w.id));
     }
-  };
-
-  const handleApproveSelected = async () => {
-    for (const workerId of selectedWorkerIds) {
-      await handleVerifyWorker(workerId);
-    }
-    setSelectedWorkerIds([]);
   };
 
   return (
@@ -374,7 +296,7 @@ export const AdminDashboard: React.FC = () => {
                     <td colSpan={6} className="text-center text-gray-400 py-8">No pending worker requests</td>
                   </tr>
                 ) : (
-                  pendingWorkers.map((worker) => (
+                  pendingWorkers.map((worker: PendingWorker) => (
                     <tr key={worker.id} className="bg-white hover:bg-gray-50 rounded-lg">
                       <td className="px-2 py-2 align-middle">
                         <input
@@ -387,7 +309,7 @@ export const AdminDashboard: React.FC = () => {
                       <td className="px-2 py-2 align-middle">{worker.jobTitle}</td>
                       <td className="px-2 py-2 align-middle">{worker.createdAt ? new Date(worker.createdAt).toLocaleDateString() : '-'}</td>
                       <td className="px-2 py-2 align-middle">{worker.phoneNumber || '-'}</td>
-                      <td className="px-2 py-2 align-middle">
+                      <td className="px-2 py-2 align-middle flex items-center gap-2">
                         <a
                           href={worker.documents && worker.documents[0] ? worker.documents[0].url : '#'}
                           target="_blank"
@@ -396,7 +318,18 @@ export const AdminDashboard: React.FC = () => {
                         >
                           [View Credentials]
                         </a>
-                        <span className="ml-2 text-gray-400 cursor-pointer">&#8942;</span>
+                        <button
+                          onClick={() => handleVerifyWorker(worker.id)}
+                          className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-sm"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => handleRejectWorker(worker.id)}
+                          className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
+                        >
+                          Reject
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -405,16 +338,7 @@ export const AdminDashboard: React.FC = () => {
             </table>
           </div>
         </div>
-        {/* Approve Application Button */}
-        <div className="w-full max-w-4xl flex justify-end mt-6">
-          <button
-            className="bg-gray-700 text-white px-8 py-3 rounded-full font-semibold hover:bg-gray-800 transition disabled:opacity-60"
-            disabled={selectedWorkerIds.length === 0}
-            onClick={handleApproveSelected}
-          >
-            Approve Application
-          </button>
-        </div>
+
       </main>
       <Footer />
     </div>

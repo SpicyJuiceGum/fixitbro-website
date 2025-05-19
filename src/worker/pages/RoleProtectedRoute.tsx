@@ -1,20 +1,21 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { UserRole } from '@/context/AuthContext';
 
 interface RoleProtectedRouteProps {
   children: React.ReactNode;
-  role: string;
+  role: UserRole;
 }
 
 const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({ children, role }) => {
-  const { user, userProfile, isLoading } = useAuth();
+  const { user, userProfile, isLoading, hasRole } = useAuth();
 
   if (isLoading) {
     return <div>Loading...</div>;
   }
 
-  if (!user || !userProfile || userProfile.role !== role) {
+  if (!user || !userProfile || !hasRole(role)) {
     return <Navigate to="/" replace />;
   }
 
@@ -26,4 +27,4 @@ const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({ children, role 
   return <>{children}</>;
 };
 
-export default RoleProtectedRoute; 
+export default RoleProtectedRoute;
