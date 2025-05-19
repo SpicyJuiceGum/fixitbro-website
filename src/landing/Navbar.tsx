@@ -67,7 +67,7 @@ export const Navbar = () => {
             to={
               userProfile?.role === 'worker' && worker && 
                 (worker.documents?.length > 0)
-                ? '/worker/pages/waiting-approval'
+                ? '/worker/waiting-approval'
                 : userProfile?.role === 'worker'
                 ? '/worker/document-upload'
                 : userProfile?.role === 'admin'

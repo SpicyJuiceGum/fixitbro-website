@@ -1,22 +1,44 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
+import { WorkerAuthContext } from '@/context/WorkerAuthContext';
+import { WorkerStatus } from '@/types/worker';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '@/server/firebase';
 
 export const WaitingApproval: React.FC = () => {
   const navigate = useNavigate();
+  const workerContext = useContext(WorkerAuthContext);
+  
+  if (!workerContext) {
+    throw new Error('WorkerAuthContext must be used within a WorkerAuthProvider');
+  }
+  
+  const { worker } = workerContext;
 
-  // Listen for dashboard refresh events
+  // Listen for real-time updates to worker status
   useEffect(() => {
-    const handleDashboardRefresh = (event: CustomEvent) => {
-      console.log('Dashboard refresh event received:', event.detail);
-      // Refresh the page to show updated status
-      window.location.reload();
-    };
+    if (!worker) return;
 
-    window.addEventListener('dashboardRefresh', handleDashboardRefresh);
-    return () => window.removeEventListener('dashboardRefresh', handleDashboardRefresh);
-  }, []);
+    const workerRef = doc(db, 'workers', worker.id);
+    const unsubscribe = onSnapshot(workerRef, (doc) => {
+      if (doc.exists()) {
+        const workerData = doc.data();
+        console.log('Worker status updated:', workerData.status);
+        
+        // If worker is verified, redirect to dashboard
+        if (workerData.status === WorkerStatus.VERIFIED) {
+          navigate('/worker/dashboard');
+        }
+      }
+    }, (error) => {
+      console.error('Error listening to worker updates:', error);
+    });
+
+    // Clean up the listener when component unmounts
+    return () => unsubscribe();
+  }, [worker, navigate]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f8f8]">

@@ -21,7 +21,7 @@ interface WorkerAuthContextType {
   uploadProfilePicture: (file: File) => Promise<void>;
 }
 
-const WorkerAuthContext = createContext<WorkerAuthContextType | undefined>(undefined);
+export const WorkerAuthContext = createContext<WorkerAuthContextType | undefined>(undefined);
 
 export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [worker, setWorker] = useState<Worker | null>(null);

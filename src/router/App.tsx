@@ -61,7 +61,6 @@ const App = () => (
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/worker-application" element={<WorkerApplication />} />
               <Route path="/choose-account-type" element={<ChooseAccountType />} />
-              <Route path="/waiting-approval" element={<WaitingApproval />} />
 
               {/* Protected Client Routes */}
               <Route
