@@ -1,20 +1,117 @@
-import React from 'react';
+import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '@/server/firebase';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
+import { WorkerStatus } from '@/types/worker';
 
-const carpenters = [
-  { id: 'worker1', name: 'Elder S. Rodriguez', location: 'Lumbia, Cagayan de Oro', img: 'https://images.pexels.com/photos/824300/pexels-photo-824300.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
-  { id: 'worker2', name: 'Eric D. Jones', location: 'Carmen, Cagayan de Oro', img: 'https://images.pexels.com/photos/9242209/pexels-photo-9242209.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
-  { id: 'worker3', name: 'Terry R. O Gara', location: 'Lapasan,Cagayan de Oro', img: 'https://images.pexels.com/photos/5974405/pexels-photo-5974405.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1' },
-];
+interface Carpenter {
+  id: string;
+  firstName: string;
+  lastName: string;
+  jobTitle: string;
+  address?: string;
+  profilePicture?: string;
+  rating: number; // Made required with default value of 0
+}
+
+const defaultProfileImage = 'https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=725&q=80';
 
 const CarpentryDashboard = () => {
+  const [carpenters, setCarpenters] = useState<Carpenter[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchCarpenters = async () => {
+      try {
+        setLoading(true);
+        // Query only verified carpenters (jobTitle includes 'Carpentry')
+        const q = query(
+          collection(db, 'workers'),
+          where('status', '==', WorkerStatus.VERIFIED),
+          where('jobTitle', 'in', ['Carpentry', 'Carpenter', 'Woodworker'])
+        );
+        
+        const querySnapshot = await getDocs(q);
+        const carps: Carpenter[] = [];
+        
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          carps.push({
+            id: doc.id,
+            firstName: data.firstName || data.first_name || '',
+            lastName: data.lastName || data.last_name || '',
+            jobTitle: data.jobTitle || data.job_title || 'Carpenter',
+            address: data.address || 'Location not specified',
+            profilePicture: data.profilePicture || defaultProfileImage,
+            rating: data.rating || 0
+          });
+        });
+        
+        setCarpenters(carps);
+      } catch (err) {
+        console.error('Error fetching carpenters:', err);
+        setError('Failed to load carpenters. Please try again later.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCarpenters();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="mt-4 text-lg">Finding skilled carpenters...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center text-red-500">
+          <p className="text-xl font-medium">Error</p>
+          <p className="mt-2">{error}</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="mt-4 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (carpenters.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-xl">No carpenters available at the moment.</p>
+          <p className="text-gray-600 mt-2">Please check back later or try a different service.</p>
+          <button 
+            onClick={() => navigate('/our-services')}
+            className="mt-4 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600"
+          >
+            Back to Services
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <Navbar />
-      <div className="min-h-screen flex flex-col items-center py-12">
+      <div className="min-h-screen flex flex-col items-center py-12 px-4">
         <button
           onClick={() => navigate('/our-services')}
           className="mb-6 px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-full font-medium shadow"
@@ -22,19 +119,46 @@ const CarpentryDashboard = () => {
           ← Back to Our Services
         </button>
         <h1 className="text-4xl font-black mb-2 text-center">Schedule Your Carpentry Service</h1>
-        <p className="mb-10 text-center max-w-xl text-gray-600">Book a carpenter for woodwork, repairs, and installations. Our skilled carpenters are ready to help with your home improvement needs.</p>
-        <h2 className="text-2xl font-bold mb-6 bg-yellow-100 px-8 py-3 rounded-xl">Select a Worker</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-          {carpenters.map((carp, idx) => (
+        <p className="mb-10 text-center max-w-xl text-gray-600">
+          Book a skilled carpenter for woodwork, repairs, and installations. Our professionals are ready to bring your woodworking projects to life.
+        </p>
+        <h2 className="text-2xl font-bold mb-6 bg-amber-100 px-8 py-3 rounded-xl">Available Carpenters</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 w-full max-w-6xl">
+          {carpenters.map((carpenter) => (
             <div
-              key={carp.id || idx}
-              className="rounded-2xl shadow-xl overflow-hidden w-72 h-72 relative group cursor-pointer"
-              onClick={() => navigate(`/service-schedule/${carp.id}`)}
+              key={carpenter.id}
+              className="rounded-2xl shadow-xl overflow-hidden w-full max-w-xs mx-auto bg-white hover:shadow-2xl transition-shadow duration-300"
+              onClick={() => navigate(`/service-schedule/${carpenter.id}`)}
             >
-              <img src={carp.img} alt={carp.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-60 p-4 text-white">
-                <div className="font-bold text-lg">{carp.name}</div>
-                <div className="text-sm">{carp.location}</div>
+              <div className="h-48 overflow-hidden">
+                <img 
+                  src={carpenter.profilePicture} 
+                  alt={`${carpenter.firstName} ${carpenter.lastName}`} 
+                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.src = defaultProfileImage;
+                  }}
+                />
+              </div>
+              <div className="p-4">
+                <h3 className="text-xl font-bold">{carpenter.firstName} {carpenter.lastName}</h3>
+                <p className="text-gray-600">{carpenter.jobTitle}</p>
+                {carpenter.rating > 0 && (
+                  <div className="mt-2 flex items-center">
+                    <span className="text-yellow-400">★</span>
+                    <span className="ml-1 text-sm text-gray-600">{carpenter.rating.toFixed(1)}</span>
+                  </div>
+                )}
+                {carpenter.address && (
+                  <p className="mt-2 text-sm text-gray-500 flex items-start">
+                    <svg className="w-4 h-4 mr-1 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span className="truncate">{carpenter.address}</span>
+                  </p>
+                )}
               </div>
             </div>
           ))}
@@ -45,4 +169,4 @@ const CarpentryDashboard = () => {
   );
 };
 
-export default CarpentryDashboard; 
+export default CarpentryDashboard;
