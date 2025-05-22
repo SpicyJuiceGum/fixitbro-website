@@ -5,11 +5,14 @@ import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import LoadingPage from '@/components/ui/LoadingPage';
 import { useToast } from '@/components/ui/use-toast';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 
 export const ServiceSchedule: React.FC = () => {
   const { workerId } = useParams();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [worker, setWorker] = useState<any>(null);
   const [address, setAddress] = useState('');
@@ -56,6 +59,10 @@ export const ServiceSchedule: React.FC = () => {
         setBooking(false);
         return;
       }
+      
+      // Get service type from worker's job title or use a default
+      const serviceType = worker.jobTitle || worker.job_title || 'General Service';
+      
       await addDoc(collection(db, 'serviceRequests'), {
         workerId: worker.id,
         workerName: `${worker.firstName} ${worker.lastName}`,
@@ -64,9 +71,12 @@ export const ServiceSchedule: React.FC = () => {
         scheduledTime: selectedTime,
         address: `${address}, ${city}`,
         emergencyContact,
+        clientId: user?.uid,
+        serviceType: serviceType,
         status: 'pending',
         createdAt: new Date().toISOString(),
       });
+      
       toast({ title: 'Success', description: 'Booking confirmed!' });
       setAddress('');
       setCity('');
@@ -271,4 +281,4 @@ export const ServiceSchedule: React.FC = () => {
       <Footer />
     </div>
   );
-}; 
+};

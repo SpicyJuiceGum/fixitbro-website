@@ -374,4 +374,4 @@ export const ClientDashboard: React.FC = () => {
       <Footer />
     </div>
   );
-}; 
+};
