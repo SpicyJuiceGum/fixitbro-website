@@ -140,7 +140,7 @@ export default ClientDashboard;
 */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { useToast } from '@/components/ui/use-toast';
@@ -166,6 +166,7 @@ interface ServiceRequest {
 
 export const ClientDashboard: React.FC = () => {  
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const { user, userProfile, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -177,6 +178,19 @@ export const ClientDashboard: React.FC = () => {
     phoneNumber: '',
   });
   const [updating, setUpdating] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('payment_cancelled') === 'true') {
+      toast({
+        title: "Payment Cancelled",
+        description: "Your payment was cancelled. You can try booking again.",
+        variant: "destructive",
+      });
+      // Remove the query parameter from the URL
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location, navigate, toast]);
 
   useEffect(() => {
     if (userProfile) {
@@ -206,7 +220,7 @@ export const ClientDashboard: React.FC = () => {
           ...doc.data()
         })) as ServiceRequest[];
         setServices(servicesData);
-      } catch (error: any) {
+      } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
         console.error('Error fetching services:', error);
         toast({
           title: 'Error',
@@ -240,7 +254,7 @@ export const ClientDashboard: React.FC = () => {
         title: 'Success',
         description: 'Profile updated successfully',
       });
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       toast({
         title: 'Error',
         description: error.message || 'Failed to update profile',

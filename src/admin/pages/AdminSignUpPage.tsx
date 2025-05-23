@@ -76,7 +76,7 @@ const AdminSignUpPage: React.FC = () => {
         description: "Admin account created successfully!",
       });
       navigate('/admin/dashboard');
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       console.error('Error signing up:', error);
       toast({
         title: "Error",

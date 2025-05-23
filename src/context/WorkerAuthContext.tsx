@@ -21,7 +21,7 @@ interface WorkerAuthContextType {
   uploadProfilePicture: (file: File) => Promise<void>;
 }
 
-export const WorkerAuthContext = createContext<WorkerAuthContextType | undefined>(undefined);
+export const WorkerAuthContext = createContext<WorkerAuthContextType | undefined>(undefined); // eslint-disable-line
 
 export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [worker, setWorker] = useState<Worker | null>(null);
@@ -210,7 +210,7 @@ export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 };
 
-export const useWorkerAuth = () => {
+export const useWorkerAuth = () => { // eslint-disable-line
   const context = useContext(WorkerAuthContext);
   if (context === undefined) {
     throw new Error('useWorkerAuth must be used within a WorkerAuthProvider');

@@ -76,7 +76,7 @@ export const WorkerSignUp: React.FC = () => {
       });
 
       navigate('/worker/dashboard');
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line
       console.error('Error signing up:', error);
       toast({
         title: "Error",

@@ -14,7 +14,7 @@ export const ServiceSchedule: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [worker, setWorker] = useState<any>(null);
+  const [worker, setWorker] = useState<WorkerData | null>(null); // Changed any to WorkerData | null
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [emergencyContact, setEmergencyContact] = useState('');
@@ -25,6 +25,17 @@ export const ServiceSchedule: React.FC = () => {
   const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth());
   const [calendarYear, setCalendarYear] = useState(new Date().getFullYear());
 
+  interface WorkerData { // Added WorkerData interface
+    id: string;
+    profilePicture?: string;
+    firstName?: string;
+    lastName?: string;
+    address?: string;
+    jobTitle?: string;
+    job_title?: string;
+    phoneNumber?: string;
+  }
+
   useEffect(() => {
     const fetchWorker = async () => {
       setLoading(true);
@@ -32,14 +43,14 @@ export const ServiceSchedule: React.FC = () => {
         if (!workerId) throw new Error('No worker selected');
         const workerDoc = await getDoc(doc(db, 'workers', workerId));
         if (workerDoc.exists()) {
-          setWorker({ id: workerDoc.id, ...workerDoc.data() });
+          setWorker({ id: workerDoc.id, ...workerDoc.data() } as WorkerData); // Added type assertion
         } else {
           setWorker(null);
         }
-      } catch (error: any) {
+      } catch (error: unknown) { // Changed any to unknown
         toast({
           title: 'Error',
-          description: error.message || 'Failed to load worker info',
+          description: (error instanceof Error ? error.message : String(error)) || 'Failed to load worker info',
           variant: 'destructive',
         });
       } finally {
@@ -60,10 +71,23 @@ export const ServiceSchedule: React.FC = () => {
         return;
       }
       
+      // Check if user is logged in
+      if (!user) {
+        toast({ 
+          title: 'Authentication Required', 
+          description: 'Please sign in to book a service', 
+          variant: 'destructive' 
+        });
+        navigate('/login', { state: { from: `/service-schedule/${workerId}` } });
+        setBooking(false);
+        return;
+      }
+      
       // Get service type from worker's job title or use a default
       const serviceType = worker.jobTitle || worker.job_title || 'General Service';
       
-      await addDoc(collection(db, 'serviceRequests'), {
+      // Create service request in "pending" state
+      const docRef = await addDoc(collection(db, 'serviceRequests'), {
         workerId: worker.id,
         workerName: `${worker.firstName} ${worker.lastName}`,
         workerPhoneNumber: worker.phoneNumber,
@@ -73,19 +97,33 @@ export const ServiceSchedule: React.FC = () => {
         emergencyContact,
         clientId: user?.uid,
         serviceType: serviceType,
-        status: 'pending',
+        status: 'pending', // Status will be updated to "confirmed" after payment
+        paymentStatus: 'pending',
         createdAt: new Date().toISOString(),
       });
       
-      toast({ title: 'Success', description: 'Booking confirmed!' });
-      setAddress('');
-      setCity('');
-      setEmergencyContact('');
-      setSelectedDate(null);
-      setSelectedTime('');
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message || 'Failed to book', variant: 'destructive' });
-    } finally {
+      toast({
+        title: 'Redirecting to Payment',
+        description: 'Preparing your payment options...',
+      });
+      
+      // Redirect to payment page with booking data
+      navigate('/payment', { 
+        state: { 
+          bookingData: {
+            id: docRef.id,
+            workerId: worker.id,
+            workerName: `${worker.firstName} ${worker.lastName}`,
+            scheduledDate: selectedDate.toISOString(),
+            scheduledTime: selectedTime,
+            address: `${address}, ${city}`,
+            serviceType: serviceType,
+          }
+        }
+      });
+      
+    } catch (error: unknown) { // Changed any to unknown
+      toast({ title: 'Error', description: (error instanceof Error ? error.message : String(error)) || 'Failed to book', variant: 'destructive' });
       setBooking(false);
     }
   };
@@ -155,6 +193,7 @@ export const ServiceSchedule: React.FC = () => {
                   value={address}
                   onChange={e => setAddress(e.target.value)}
                   required
+                  disabled={booking}
                 />
               </div>
               <div>
@@ -166,6 +205,7 @@ export const ServiceSchedule: React.FC = () => {
                   value={city}
                   onChange={e => setCity(e.target.value)}
                   required
+                  disabled={booking}
                 />
               </div>
               <div>
@@ -177,6 +217,7 @@ export const ServiceSchedule: React.FC = () => {
                   value={emergencyContact}
                   onChange={e => setEmergencyContact(e.target.value)}
                   required
+                  disabled={booking}
                 />
                 <p className="text-xs text-gray-700 mt-1">In case of any changes or emergencies, the worker may need to contact you.</p>
               </div>
@@ -188,10 +229,18 @@ export const ServiceSchedule: React.FC = () => {
                   cursor: booking ? 'not-allowed' : 'pointer',
                 }}
                 disabled={booking}
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
+                onMouseEnter={() => !booking && setIsHovered(true)}
+                onMouseLeave={() => !booking && setIsHovered(false)}
               >
-                {booking ? 'Booking...' : 'Confirm Booking'}
+                {booking ? (
+                  <div className="flex items-center justify-center">
+                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Preparing Payment...
+                  </div>
+                ) : 'Proceed to Payment'}
               </button>
             </form>
           </div>
@@ -207,9 +256,9 @@ export const ServiceSchedule: React.FC = () => {
               <div className="flex items-center justify-between mb-2">
                 <button
                   className="rounded-full bg-white w-8 h-8 flex items-center justify-center shadow"
-                  disabled={isCurrentMonth}
+                  disabled={isCurrentMonth || booking}
                   onClick={() => {
-                    if (!isCurrentMonth) {
+                    if (!isCurrentMonth && !booking) {
                       if (calendarMonth === 0) {
                         setCalendarMonth(11);
                         setCalendarYear(calendarYear - 1);
@@ -227,12 +276,15 @@ export const ServiceSchedule: React.FC = () => {
                 </span>
                 <button
                   className="rounded-full bg-white w-8 h-8 flex items-center justify-center shadow"
+                  disabled={booking}
                   onClick={() => {
-                    if (calendarMonth === 11) {
-                      setCalendarMonth(0);
-                      setCalendarYear(calendarYear + 1);
-                    } else {
-                      setCalendarMonth(calendarMonth + 1);
+                    if (!booking) {
+                      if (calendarMonth === 11) {
+                        setCalendarMonth(0);
+                        setCalendarYear(calendarYear + 1);
+                      } else {
+                        setCalendarMonth(calendarMonth + 1);
+                      }
                     }
                   }}
                   type="button"
@@ -251,9 +303,10 @@ export const ServiceSchedule: React.FC = () => {
                   <button
                     key={date.toISOString()}
                     className={`py-2 rounded-full ${selectedDate?.toDateString() === date.toDateString() ? 'bg-yellow-400 text-white font-bold' : 'bg-white text-gray-700'} transition`}
-                    onClick={() => setSelectedDate(date)}
+                    onClick={() => !booking && setSelectedDate(date)}
                     type="button"
                     disabled={
+                      booking ||
                       // Disable days before today if in the current month/year
                       (calendarYear === new Date().getFullYear() && calendarMonth === new Date().getMonth() && date.getDate() < new Date().getDate())
                     }
@@ -273,6 +326,7 @@ export const ServiceSchedule: React.FC = () => {
                 min="07:00"
                 max="20:00"
                 required
+                disabled={booking}
               />
             </div>
           </div>

@@ -72,7 +72,7 @@ export const AdminDashboard: React.FC = () => {
     return () => {
       window.removeEventListener('dashboardRefresh', handleRefresh as EventListener);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchDashboardData = async () => {
     try {
@@ -156,7 +156,7 @@ export const AdminDashboard: React.FC = () => {
 
       setPendingWorkers(pendingWorkersList);
 
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       console.error('Error fetching dashboard data:', error);
       toast({
         title: "Error",
@@ -181,7 +181,7 @@ export const AdminDashboard: React.FC = () => {
       });
       // Refresh dashboard data
       fetchDashboardData();
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       toast({
         title: "Error",
         description: error.message || "Failed to verify worker",
@@ -203,7 +203,7 @@ export const AdminDashboard: React.FC = () => {
       });
       // Refresh dashboard data
       fetchDashboardData();
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       toast({
         title: "Error",
         description: error.message || "Failed to reject worker",

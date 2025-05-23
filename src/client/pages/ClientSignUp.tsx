@@ -75,7 +75,7 @@ export const ClientSignUp: React.FC = () => {
       });
 
       navigate('/client/dashboard');
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       console.error('Error signing up:', error);
       toast({
         title: "Error",

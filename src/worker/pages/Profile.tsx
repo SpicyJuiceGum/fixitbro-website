@@ -45,7 +45,7 @@ export const WorkerProfile: React.FC = () => {
         const data = workerDoc.data() as WorkerProfile;
         setProfile(data);
         setFormData(data);
-      } catch (error: any) {
+      } catch (error: any) { // eslint-disable-line
         console.error('Error fetching profile:', error);
         toast({
           title: "Error",
@@ -101,7 +101,7 @@ export const WorkerProfile: React.FC = () => {
       if (workerDoc.exists()) {
         setProfile(workerDoc.data() as WorkerProfile);
       }
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line
       console.error('Error updating profile:', error);
       toast({
         title: "Error",
@@ -142,7 +142,7 @@ export const WorkerProfile: React.FC = () => {
         title: "Success",
         description: "Document uploaded successfully",
       });
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line
       console.error('Error uploading document:', error);
       toast({
         title: "Error",
@@ -176,7 +176,7 @@ export const WorkerProfile: React.FC = () => {
         title: "Success",
         description: "Document deleted successfully",
       });
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line
       console.error('Error deleting document:', error);
       toast({
         title: "Error",

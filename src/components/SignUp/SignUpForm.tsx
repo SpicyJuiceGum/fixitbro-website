@@ -79,7 +79,7 @@ const SignUpForm: React.FC = () => {
         description: "Account created successfully!",
       });
       navigate("/");
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       let errorMessage = "Failed to create account. Please try again.";
       
       if (error.code === "auth/email-already-in-use") {

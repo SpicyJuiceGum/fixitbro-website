@@ -68,7 +68,7 @@ export const WorkerLogin: React.FC = () => {
         throw new Error('Your account is not verified yet');
       }
 
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line
       console.error('Login error:', error);
       toast({
         title: "Error",

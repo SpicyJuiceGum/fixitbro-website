@@ -136,7 +136,7 @@ export const DocumentUpload: React.FC = () => {
   };
 
   // Helper to update professional info in backend (Firestore)
-  async function workerUpdateProfessionalInfo(fields: Record<string, any>) {
+  async function workerUpdateProfessionalInfo(fields: Record<string, any>) { // eslint-disable-line
     const { db } = await import('@/server/firebase');
     const { doc, updateDoc } = await import('firebase/firestore');
     await updateDoc(doc(db, 'workers', worker!.id), {

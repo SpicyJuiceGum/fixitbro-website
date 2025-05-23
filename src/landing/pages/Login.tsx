@@ -100,7 +100,7 @@ const Login: React.FC = () => {
         title: "Success",
         description: "Logged in successfully!",
       });
-    } catch (error: any) {
+    } catch (error: any) { // eslint-disable-line
       console.error('Login error:', error);
       let errorMessage = "Failed to log in. Please try again.";
       

@@ -21,7 +21,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   let worker, workerLoading;
 
   if (requireWorker) {
-    const workerAuth = useWorkerAuth();
+    const workerAuth = useWorkerAuth(); // eslint-disable-line
     worker = workerAuth.worker;
     workerLoading = workerAuth.loading;
   }

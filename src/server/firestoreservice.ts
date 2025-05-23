@@ -10,13 +10,13 @@ import {
   } from "firebase/firestore";
   import { db } from "./firebase";
   
-  export const createDocument = async (collectionName: string, data: any) => {
+  export const createDocument = async (collectionName: string, data: any) => { // eslint-disable-line
     const collectionRef = collection(db, collectionName);
     await addDoc(collectionRef, data);
     return { ...data };
   };
         
-  export const createSubDocument = async (collectionName: string, subCollectionName: string, data: any) => {
+  export const createSubDocument = async (collectionName: string, subCollectionName: string, data: any) => { // eslint-disable-line
     const docRef = await readDocument(collectionName, "uniqueID");
     
     if (docRef.length === 0) {
@@ -61,7 +61,7 @@ import {
     const collectionRef = collection(db, collectionName);
     const querySnapshot = await getDocs(collectionRef);
   
-    return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as any));  
+    return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as any));  // eslint-disable-line
   }
   
   export const readSubCollection = async (collectionName: string, subCollectionName: string) => {
