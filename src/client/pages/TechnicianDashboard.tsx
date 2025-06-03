@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
@@ -25,7 +25,7 @@ const TechnicianDashboard = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchTechnicians = async () => {
+    const fetchTechnicians = () => {
       try {
         setLoading(true);
         // Query only verified technicians
@@ -35,27 +35,37 @@ const TechnicianDashboard = () => {
           where('jobTitle', 'in', ['Technician'])
         );
         
-        const querySnapshot = await getDocs(q);
-        const techs: Technician[] = [];
-        
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          techs.push({
-            id: doc.id,
-            firstName: data.firstName || data.first_name || '',
-            lastName: data.lastName || data.last_name || '',
-            jobTitle: data.jobTitle || data.job_title || 'Technician',
-            address: data.address || 'Location not specified',
-            profilePicture: data.profilePicture || defaultProfileImage,
-            rating: data.rating || 0
+        // Set up real-time listener
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+          const techs: Technician[] = [];
+          
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            techs.push({
+              id: doc.id,
+              firstName: data.firstName || data.first_name || '',
+              lastName: data.lastName || data.last_name || '',
+              jobTitle: data.jobTitle || data.job_title || 'Technician',
+              address: data.address || 'Location not specified',
+              profilePicture: data.profilePicture || defaultProfileImage,
+              rating: data.rating || 0
+            });
           });
+          
+          setTechnicians(techs);
+          setLoading(false);
+        }, (error) => {
+          console.error('Error in technicians listener:', error);
+          setError('Failed to load technicians. Please try again later.');
+          setLoading(false);
         });
         
-        setTechnicians(techs);
+        // Cleanup subscription on unmount
+        return () => unsubscribe();
+        
       } catch (err) {
-        console.error('Error fetching technicians:', err);
+        console.error('Error setting up technicians listener:', err);
         setError('Failed to load technicians. Please try again later.');
-      } finally {
         setLoading(false);
       }
     };
@@ -136,14 +146,25 @@ const TechnicianDashboard = () => {
                 />
               </div>
               <div className="p-4">
+                <div className="flex items-center mb-2">
+                  <div className="flex">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span 
+                        key={star} 
+                        className={`text-xl ${star <= Math.round(tech.rating || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
+                      >
+                        ★
+                      </span>
+                    ))}
+                  </div>
+                  {tech.rating !== undefined && tech.rating > 0 && (
+                    <span className="ml-1 text-sm font-medium text-gray-800">
+                      {tech.rating.toFixed(1)}
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-xl font-bold">{tech.firstName} {tech.lastName}</h3>
                 <p className="text-gray-600">{tech.jobTitle}</p>
-                {tech.rating && (
-                  <div className="mt-2 flex items-center">
-                    <span className="text-yellow-400">★</span>
-                    <span className="ml-1 text-sm text-gray-600">{tech.rating.toFixed(1)}</span>
-                  </div>
-                )}
                 {tech.address && (
                   <p className="mt-2 text-sm text-gray-500 flex items-start">
                     <svg className="w-4 h-4 mr-1 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

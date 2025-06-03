@@ -5,8 +5,6 @@ import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/firebase/config';
 import { sendEmail } from '../../services/emailService';
 import { Job, JobStatus } from '@/types/job';
 import { WorkerStatus } from '@/types/worker';
@@ -200,13 +198,25 @@ const WorkerDashboard: React.FC = () => {
               <div className="col-span-2 text-red-600 text-sm mb-2">{validationMsg}</div>
             )}
             <div className="col-span-2 flex justify-center">
-              <button
-                type="submit"
-                className="w-2/3 py-3 bg-yellow-300 rounded-full text-lg font-medium hover:bg-yellow-400 transition mb-2"
-                disabled={!isProfileComplete()}
-              >
-                Update
-              </button>
+              <div className="flex flex-col space-y-2 w-2/3">
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-yellow-300 rounded-full text-lg font-medium hover:bg-yellow-400 transition"
+                  disabled={!isProfileComplete()}
+                >
+                  Update Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/worker/availability')}
+                  className="w-full py-3 bg-white border-2 border-yellow-300 text-yellow-600 rounded-full text-lg font-medium hover:bg-gray-50 transition flex items-center justify-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  Update Availability
+                </button>
+              </div>
             </div>
           </form>
           <button className="text-gray-600 text-sm underline hover:text-gray-900">Change Password</button>

@@ -60,13 +60,12 @@ export const WorkerLogin: React.FC = () => {
       const workerData = workerDoc.data();
 
       // Check worker status
-      if (workerData.status === 'pending_verification') {
-        navigate('/worker/waiting-approval');
-      } else if (workerData.status === 'verified') {
-        navigate('/worker/dashboard');
-      } else {
-        throw new Error('Your account is not verified yet');
-      }
+      console.log('Worker status:', workerData.status);
+      console.log('Worker data:', workerData);
+      
+      // Always navigate to dashboard - the WorkerAuthProvider will handle redirection
+      // based on verification status
+      navigate('/worker/dashboard');
 
     } catch (error: any) { // eslint-disable-line
       console.error('Login error:', error);
