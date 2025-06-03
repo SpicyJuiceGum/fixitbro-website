@@ -283,7 +283,7 @@ export const ServiceSchedule: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f8f8]">
       <Navbar />
-      <main className="flex-grow container mx-auto px-4 py-8">
+<main className="flex-grow container mx-auto px-4 py-8">
         <h1 className="text-5xl font-extrabold text-center mb-2">Schedule a worker now</h1>
         <p className="text-center text-gray-600 mb-10 max-w-2xl mx-auto">
           Choose the right expert for your home repair needs. Whether it's woodwork, electrical fixes, or plumbing solutions, our skilled professionals are ready to help.
@@ -370,9 +370,24 @@ export const ServiceSchedule: React.FC = () => {
             </form>
           </div>
           {/* Right: Availability & Calendar */}
-          <div className="flex-1 max-w-lg bg-yellow-100 rounded-3xl shadow-2xl p-8 flex flex-col items-center">
-            <h2 className="text-2xl font-bold mb-2">Worker's Availability</h2>
-            <p className="mb-6 text-gray-700">Flexible hours! Available daily from <span className="font-bold">7:00 AM - 8:00 PM</span>.<br />Book anytime within this range.</p>
+          <div className="flex-1 max-w-md">
+            {worker?.availability ? (
+              <div className="bg-white rounded-2xl p-6 shadow-lg mb-6">
+                <div className="flex items-center justify-center mb-2">
+                  <span className="text-lg font-semibold mr-2">📅</span>
+                  <span className="text-lg font-semibold">Availability</span>
+                </div>
+                <p className="text-sm text-gray-600 mt-1">
+                  {worker.availability.unavailableDates && worker.availability.unavailableDates.length > 0
+                    ? `Note: Some dates may be marked as unavailable`
+                    : 'Fully available for the selected period'}
+                </p>
+              </div>
+            ) : (
+              <p className="mb-6 text-gray-700">
+                Worker availability not specified. Please contact for scheduling.
+              </p>
+            )}
             <div className="w-full mb-6">
               <div className="flex items-center justify-center mb-2">
                 <span className="text-lg font-semibold mr-2">📅</span>
