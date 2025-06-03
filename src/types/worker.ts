@@ -28,6 +28,7 @@ export interface Worker {
   age?: number;
   dateOfBirth?: string;
   yearsOfExperience?: number;
+  rating?: number;
 }
 
 export interface WorkerRegistrationData {

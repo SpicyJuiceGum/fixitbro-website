@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
@@ -26,7 +26,7 @@ const PlumbingDashboard = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchPlumbers = async () => {
+    const fetchPlumbers = () => {
       try {
         setLoading(true);
         // Query only verified plumbers (jobTitle includes 'Plumbing' or 'Plumber')
@@ -36,28 +36,38 @@ const PlumbingDashboard = () => {
           where('jobTitle', 'in', ['Plumbing', 'Plumber', 'Pipefitter'])
         );
         
-        const querySnapshot = await getDocs(q);
-        const plumbersList: Plumber[] = [];
-        
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          plumbersList.push({
-            id: doc.id,
-            firstName: data.firstName || data.first_name || '',
-            lastName: data.lastName || data.last_name || '',
-            jobTitle: data.jobTitle || data.job_title || 'Plumber',
-            address: data.address || 'Location not specified',
-            profilePicture: data.profilePicture || defaultProfileImage,
-            rating: data.rating || 0,
-            yearsOfExperience: data.yearsOfExperience || data.years_of_experience
+        // Set up real-time listener
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+          const plumbersList: Plumber[] = [];
+          
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            plumbersList.push({
+              id: doc.id,
+              firstName: data.firstName || data.first_name || '',
+              lastName: data.lastName || data.last_name || '',
+              jobTitle: data.jobTitle || data.job_title || 'Plumber',
+              address: data.address || 'Location not specified',
+              profilePicture: data.profilePicture || defaultProfileImage,
+              rating: data.rating || 0,
+              yearsOfExperience: data.yearsOfExperience || data.years_of_experience
+            });
           });
+          
+          setPlumbers(plumbersList);
+          setLoading(false);
+        }, (error) => {
+          console.error('Error in plumbers listener:', error);
+          setError('Failed to load plumbers. Please try again later.');
+          setLoading(false);
         });
         
-        setPlumbers(plumbersList);
+        // Cleanup subscription on unmount
+        return () => unsubscribe();
+        
       } catch (err) {
-        console.error('Error fetching plumbers:', err);
+        console.error('Error setting up plumbers listener:', err);
         setError('Failed to load plumbers. Please try again later.');
-      } finally {
         setLoading(false);
       }
     };
@@ -145,22 +155,32 @@ const PlumbingDashboard = () => {
                 />
               </div>
               <div className="p-4">
-                <h3 className="text-xl font-bold">{plumber.firstName} {plumber.lastName}</h3>
-                <p className="text-gray-600">{plumber.jobTitle}</p>
-                
-                <div className="mt-2 flex items-center justify-between">
-                  {plumber.rating > 0 && (
-                    <div className="flex items-center">
-                      <span className="text-yellow-400">★</span>
-                      <span className="ml-1 text-sm text-gray-600">{plumber.rating.toFixed(1)}</span>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center">
+                    <div className="flex">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <span 
+                          key={star} 
+                          className={`text-xl ${star <= Math.round(plumber.rating || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
+                        >
+                          ★
+                        </span>
+                      ))}
                     </div>
-                  )}
+                    {plumber.rating > 0 && (
+                      <span className="ml-1 text-sm font-medium text-gray-800">
+                        {plumber.rating.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
                   {plumber.yearsOfExperience && (
                     <span className="text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded">
                       {plumber.yearsOfExperience}+ years
                     </span>
                   )}
                 </div>
+                <h3 className="text-xl font-bold">{plumber.firstName} {plumber.lastName}</h3>
+                <p className="text-gray-600">{plumber.jobTitle}</p>
                 
                 {plumber.address && (
                   <p className="mt-2 text-sm text-gray-500 flex items-start">

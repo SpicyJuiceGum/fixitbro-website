@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db, auth } from '@/server/firebase';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
@@ -18,6 +18,7 @@ interface WorkerProfile {
   hourlyRate: number;
   documents: string[];
   status: string;
+  rating?: number;
 }
 
 export const WorkerProfile: React.FC = () => {
@@ -27,6 +28,47 @@ export const WorkerProfile: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [profile, setProfile] = useState<WorkerProfile | null>(null);
   const [formData, setFormData] = useState<Partial<WorkerProfile>>({});
+  const [averageRating, setAverageRating] = useState<number>(0);
+
+  const fetchWorkerRating = async (workerId: string) => {
+    try {
+      const serviceRequestsRef = collection(db, 'serviceRequests');
+      const q = query(
+        serviceRequestsRef,
+        where('workerId', '==', workerId),
+        where('status', '==', 'completed'),
+        where('rating', '!=', null)
+      );
+
+      const querySnapshot = await getDocs(q);
+      let totalRating = 0;
+      let ratingCount = 0;
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.rating) {
+          totalRating += data.rating;
+          ratingCount++;
+        }
+      });
+
+      const avgRating = ratingCount > 0 ? totalRating / ratingCount : 0;
+      const roundedRating = parseFloat(avgRating.toFixed(1));
+      setAverageRating(roundedRating);
+      
+      // Always update worker's rating in the database, even if no ratings yet (to set it to 0)
+      const workerRef = doc(db, 'workers', workerId);
+      await updateDoc(workerRef, {
+        rating: roundedRating,
+        updatedAt: new Date()
+      });
+      
+      // Also update the local profile state
+      setProfile(prev => prev ? { ...prev, rating: roundedRating } : null);
+    } catch (error) {
+      console.error('Error calculating rating:', error);
+    }
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -45,6 +87,9 @@ export const WorkerProfile: React.FC = () => {
         const data = workerDoc.data() as WorkerProfile;
         setProfile(data);
         setFormData(data);
+        
+        // Fetch and calculate the worker's rating
+        await fetchWorkerRating(user.uid);
       } catch (error: any) { // eslint-disable-line
         console.error('Error fetching profile:', error);
         toast({
@@ -204,7 +249,21 @@ export const WorkerProfile: React.FC = () => {
       <Navbar />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto bg-white rounded-[2.5rem] shadow-2xl p-8">
-          <h1 className="text-3xl font-semibold mb-8">Worker Profile</h1>
+          <div className="flex justify-between items-center mb-8">
+            <h1 className="text-3xl font-semibold">Worker Profile</h1>
+            {averageRating > 0 && (
+              <div className="flex items-center bg-yellow-100 px-3 py-1 rounded-full">
+                <span className="text-yellow-500 font-medium">{averageRating}</span>
+                <svg 
+                  className="w-5 h-5 text-yellow-500 ml-1" 
+                  fill="currentColor" 
+                  viewBox="0 0 20 20"
+                >
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              </div>
+            )}
+          </div>
           
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-4">

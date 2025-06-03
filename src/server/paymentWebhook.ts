@@ -1,4 +1,4 @@
-import { doc, getDoc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, query, where, getDocs, addDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { validateWebhookSignature } from '@/services/PaymentService';
 
@@ -81,15 +81,59 @@ export const handlePaymentWebhook = async (request: any) => { // eslint-disable-
       
       // If payment was successful, confirm the booking
       if (status === 'SUCCEEDED' && payment.bookingId) {
-        await updateDoc(doc(db, 'serviceRequests', payment.bookingId), {
+        // Update the service request
+        const serviceRequestRef = doc(db, 'serviceRequests', payment.bookingId);
+        const serviceRequestDoc = await getDoc(serviceRequestRef);
+        
+        if (!serviceRequestDoc.exists()) {
+          console.error('Service request not found for ID:', payment.bookingId);
+          return { status: 404, body: { error: 'Service request not found' } };
+        }
+        
+        const serviceRequest = serviceRequestDoc.data();
+        
+        // Update the service request status
+        await updateDoc(serviceRequestRef, {
           status: 'confirmed',
           paymentStatus: 'paid',
           updatedAt: new Date().toISOString(),
         });
+        
         console.log('Booking confirmed for ID:', payment.bookingId);
         
-        // Send notification to worker (could be implemented here or through a Cloud Function)
-        // This is a placeholder for any additional actions on successful payment
+        // Check if a job already exists for this booking
+        const jobsRef = collection(db, 'jobs');
+        const jobQuery = query(jobsRef, where('serviceRequestId', '==', payment.bookingId));
+        const jobDocs = await getDocs(jobQuery);
+        
+        if (jobDocs.empty) {
+          // Create a new job for the worker
+          await addDoc(jobsRef, {
+            clientId: serviceRequest.clientId,
+            workerId: serviceRequest.workerId,
+            serviceType: serviceRequest.serviceType,
+            description: `Service request for ${serviceRequest.serviceType}`,
+            address: serviceRequest.address,
+            scheduledDate: serviceRequest.scheduledDate,
+            status: 'PENDING',
+            clientName: serviceRequest.clientName || 'Client',
+            clientPhone: serviceRequest.emergencyContact || '',
+            clientEmail: serviceRequest.clientEmail || '',
+            serviceRequestId: payment.bookingId,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
+          console.log('New job created for booking:', payment.bookingId);
+        } else {
+          // Update existing job status if needed
+          const jobDoc = jobDocs.docs[0];
+          await updateDoc(doc(db, 'jobs', jobDoc.id), {
+            status: 'PENDING',
+            updatedAt: new Date().toISOString()
+          });
+          console.log('Existing job updated for booking:', payment.bookingId);
+        }
+        
       } else if ((status === 'FAILED' || status === 'EXPIRED') && payment.bookingId) {
         await updateDoc(doc(db, 'serviceRequests', payment.bookingId), {
           paymentStatus: status.toLowerCase(),
