@@ -1,23 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { useWorkerAuth } from '@/context/WorkerAuthContext';
+import { useWorkerJobs } from '@/context/WorkerJobContext';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 import { WorkerStatus } from '@/types/worker';
-
-const jobList = [
-  { name: 'Finn Porter', address: '1234, Street, City', date: 'mm/dd/year', status: 'COMPLETED', phone: '0911111111' },
-  { name: 'Thomas Wayne', address: '4321, Street, City', date: 'mm/dd/year', status: 'CANCELLED', phone: '0911111112' },
-];
+import { format } from 'date-fns';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/firebase/config';
+import { sendEmail } from '../../services/emailService';
+import { Job, JobStatus } from '@/types/job';
 
 const statusBadge = (status: string) => {
-  if (status === 'COMPLETED') return <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">COMPLETED</span>;
-  if (status === 'CANCELLED') return <span className="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-semibold">CANCELLED</span>;
-  return <span className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs font-semibold">{status}</span>;
+  const statusMap: Record<string, { bg: string; text: string }> = {
+    'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-700' },
+    'ACCEPTED': { bg: 'bg-blue-100', text: 'text-blue-700' },
+    'IN_PROGRESS': { bg: 'bg-indigo-100', text: 'text-indigo-700' },
+    'COMPLETED': { bg: 'bg-green-100', text: 'text-green-700' },
+    'CANCELLED': { bg: 'bg-red-100', text: 'text-red-700' },
+  };
+  
+  const statusStyle = statusMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' };
+  
+  return (
+    <span className={`${statusStyle.bg} ${statusStyle.text} px-3 py-1 rounded-full text-xs font-semibold`}>
+      {status.replace('_', ' ')}
+    </span>
+  );
 };
 
 const WorkerDashboard: React.FC = () => {
-  const { worker, signOut, uploadProfilePicture } = useWorkerAuth();
+  const { worker, uploadProfilePicture } = useWorkerAuth();
+  const { jobs, loading: jobsLoading, updateJobStatus } = useWorkerJobs();
   const navigate = useNavigate();
   const [profile, setProfile] = useState({
     firstName: worker?.firstName || '',
@@ -79,6 +93,48 @@ const WorkerDashboard: React.FC = () => {
     }
     // TODO: Implement the rest of the update logic
     // ...
+  };
+
+  const handleStatusChange = async (jobId: string, newStatus: JobStatus) => {
+    if (!newStatus) return;
+    
+    try {
+      await updateJobStatus(jobId, newStatus);
+      
+      // Get the job details to send email
+      const job = jobs.find(j => j.id === jobId) as Job | undefined;
+      if (job) {
+        const clientEmail = job.clientEmail || '';
+        const clientName = job.clientName || 'Client';
+        
+        if (clientEmail) {
+          // Send email notification
+          await sendEmail({
+            to: clientEmail,
+            subject: `Job Status Update - ${job.title || 'Your Job'}`,
+            text: `Hello ${clientName},\n\nYour job has been updated to status: ${newStatus.replace('_', ' ')}.\n\nThank you for using our service.\n\nBest regards,\nFixItBro Team`,
+            html: `
+              <div>
+                <h2>Hello ${clientName},</h2>
+                <p>Your job has been updated to status: <strong>${newStatus.replace('_', ' ')}</strong>.</p>
+                <p>Thank you for using our service.</p>
+                <p>Best regards,<br>FixItBro Team</p>
+              </div>
+            `
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error updating job status:', error);
+    }
+  };
+  
+  const handleConfirmJob = (jobId: string) => {
+    handleStatusChange(jobId, JobStatus.ACCEPTED);
+  };
+  
+  const handleRejectJob = (jobId: string) => {
+    handleStatusChange(jobId, JobStatus.REJECTED);
   };
 
   if (!worker || worker.status !== WorkerStatus.VERIFIED) {
@@ -173,35 +229,97 @@ const WorkerDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {jobList.map((job, idx) => (
-                  <tr key={idx} className="border-b last:border-0 hover:bg-gray-50">
-                    <td className="py-3 px-4"><input type="checkbox" /></td>
-                    <td className="py-3 px-4">{job.name}</td>
-                    <td className="py-3 px-4">{job.address}</td>
-                    <td className="py-3 px-4">{job.date}</td>
-                    <td className="py-3 px-4">{statusBadge(job.status)}</td>
-                    <td className="py-3 px-4">{job.phone}</td>
-                    <td className="py-3 px-4 text-gray-400 cursor-pointer">⋮</td>
+                {jobsLoading ? (
+                  <tr>
+                    <td colSpan={7} className="py-4 text-center text-gray-500">
+                      Loading jobs...
+                    </td>
                   </tr>
-                ))}
+                ) : jobs.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-4 text-center text-gray-500">
+                      No jobs found
+                    </td>
+                  </tr>
+                ) : (
+                  jobs.map((job) => (
+                    <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
+                      <td className="py-3 px-4">
+                        <input 
+                          type="checkbox" 
+                          checked={job.status === 'COMPLETED'}
+                          onChange={(e) => handleStatusChange(job.id, e.target.checked ? 'COMPLETED' : 'IN_PROGRESS')}
+                          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                      </td>
+                      <td className="py-3 px-4">{job.clientName || 'Unknown Client'}</td>
+                      <td className="py-3 px-4">{job.address || 'N/A'}</td>
+                      <td className="py-3 px-4">
+                        {job.scheduledDate 
+                          ? format(new Date(job.scheduledDate), 'MM/dd/yyyy') 
+                          : 'N/A'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          value={job.status}
+                          onChange={(e) => updateJobStatus(job.id, e.target.value as any)}
+                          className={`${statusBadge(job.status).props.className} border-0 py-1 pr-8 text-xs font-semibold`}
+                        >
+                          <option value="PENDING">PENDING</option>
+                          <option value="ACCEPTED">ACCEPTED</option>
+                          <option value="IN_PROGRESS">IN PROGRESS</option>
+                          <option value="COMPLETED">COMPLETED</option>
+                          <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                      </td>
+                      <td className="py-3 px-4">{job.clientPhone || 'N/A'}</td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900">
+                          {job.title || 'Job #' + job.id.substring(0, 6)}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {job.description || 'No description provided'}
+                        </div>
+                        {job.status === JobStatus.PENDING && (
+                          <div className="mt-2 flex space-x-2">
+                            <button
+                              onClick={() => handleConfirmJob(job.id)}
+                              className="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              onClick={() => handleRejectJob(job.id)}
+                              className="px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="relative group">
+                          <button className="text-gray-400 hover:text-gray-600">
+                            ⋮
+                          </button>
+                          <div className="hidden group-hover:block absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg z-10">
+                            <div className="py-1">
+                              <button
+                                onClick={() => updateJobStatus(job.id, 'CANCELLED')}
+                                className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                              >
+                                Cancel Job
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-        </div>
-        <div className="mt-8 flex justify-end w-full max-w-4xl">
-          <button
-            onClick={async () => {
-              try {
-                await signOut();
-                window.location.href = '/worker/login';
-              } catch (err) {
-                alert('Logout failed: ' + (err instanceof Error ? err.message : String(err)));
-              }
-            }}
-            className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-          >
-            Sign Out
-          </button>
         </div>
       </div>
       <Footer />
