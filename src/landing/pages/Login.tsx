@@ -49,13 +49,9 @@ const Login: React.FC = () => {
             break;
           case 'worker':
             console.log('Checking worker verification status');
-            if (!userProfile.isVerified) {
-              console.log('Worker not verified, redirecting to documents page');
-              navigate('/worker/documents');
-            } else {
-              console.log('Worker verified, redirecting to dashboard');
-              navigate('/worker/dashboard');
-            }
+            // For workers, we'll let the WorkerAuthProvider handle the redirection
+            // based on their verification status
+            navigate('/worker/dashboard');
             break;
           case 'client':
             console.log('Redirecting to our services');

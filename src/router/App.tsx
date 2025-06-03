@@ -35,6 +35,9 @@ import { WorkerRegistrationForm } from '@/worker/pages/WorkerRegistrationForm';
 import { DocumentUpload } from '@/worker/DocumentUpload';
 import { WorkerLogin } from '@/worker/pages/Login';
 import WorkerDashboard from '@/worker/pages/Dashboard';
+import { lazy } from 'react';
+
+const AvailabilityPage = lazy(() => import('@/worker/pages/availability'));
 import { ChatPage } from '@/pages/ChatPage';
 import PaymentPage from '@/client/pages/PaymentPage';
 import PaymentConfirmation from '@/client/pages/PaymentConfirmation';
@@ -84,6 +87,8 @@ const App = () => (
                         <Route path="dashboard/technician" element={<TechnicianDashboard />} />
                         <Route path="dashboard/carpentry" element={<CarpentryDashboard />} />
                         <Route path="dashboard/plumbing" element={<PlumbingDashboard />} />
+                        <Route path="chat" element={<ChatPage />} />
+                        <Route path="chat/:chatId" element={<ChatPage />} />
                       </Routes>
                     </RoleProtectedRoute>
                   }
@@ -122,6 +127,16 @@ const App = () => (
                           </ProtectedRoute>
                         }
                       />
+                      <Route
+                        path="availability"
+                        element={
+                          <ProtectedRoute requireVerification>
+                            <React.Suspense fallback={<div>Loading...</div>}>
+                              <AvailabilityPage />
+                            </React.Suspense>
+                          </ProtectedRoute>
+                        }
+                      />
                     </Routes>
                   </ProtectedRoute>
                 } />
@@ -150,8 +165,8 @@ const App = () => (
         </WorkerJobProvider>
       </ChatProvider>
     </WorkerAuthProvider>
-  </AuthProvider>
-</QueryClientProvider>
+    </AuthProvider>
+  </QueryClientProvider>
 );
 
 export default App;

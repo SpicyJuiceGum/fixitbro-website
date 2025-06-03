@@ -1,7 +1,5 @@
-import React from "react";
 import { Navbar } from "@/landing/Navbar";
 import { Footer } from "@/landing/sections/Footer";
-import { Link } from "react-router-dom";
 
 const About = () => {
   return (
