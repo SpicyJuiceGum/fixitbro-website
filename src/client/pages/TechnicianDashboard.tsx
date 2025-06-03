@@ -31,7 +31,8 @@ const TechnicianDashboard = () => {
         // Query only verified technicians
         const q = query(
           collection(db, 'workers'),
-          where('status', '==', WorkerStatus.VERIFIED)
+          where('status', '==', WorkerStatus.VERIFIED),
+          where('jobTitle', 'in', ['Technician'])
         );
         
         const querySnapshot = await getDocs(q);
