@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
@@ -25,7 +25,7 @@ const CarpentryDashboard = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchCarpenters = async () => {
+    const fetchCarpenters = () => {
       try {
         setLoading(true);
         // Query only verified carpenters (jobTitle includes 'Carpentry')
@@ -35,27 +35,37 @@ const CarpentryDashboard = () => {
           where('jobTitle', 'in', ['Carpentry', 'Carpenter', 'Woodworker'])
         );
         
-        const querySnapshot = await getDocs(q);
-        const carps: Carpenter[] = [];
-        
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          carps.push({
-            id: doc.id,
-            firstName: data.firstName || data.first_name || '',
-            lastName: data.lastName || data.last_name || '',
-            jobTitle: data.jobTitle || data.job_title || 'Carpenter',
-            address: data.address || 'Location not specified',
-            profilePicture: data.profilePicture || defaultProfileImage,
-            rating: data.rating || 0
+        // Set up real-time listener
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+          const carps: Carpenter[] = [];
+          
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            carps.push({
+              id: doc.id,
+              firstName: data.firstName || data.first_name || '',
+              lastName: data.lastName || data.last_name || '',
+              jobTitle: data.jobTitle || data.job_title || 'Carpenter',
+              address: data.address || 'Location not specified',
+              profilePicture: data.profilePicture || defaultProfileImage,
+              rating: data.rating || 0
+            });
           });
+          
+          setCarpenters(carps);
+          setLoading(false);
+        }, (error) => {
+          console.error('Error in carpenters listener:', error);
+          setError('Failed to load carpenters. Please try again later.');
+          setLoading(false);
         });
         
-        setCarpenters(carps);
+        // Cleanup subscription on unmount
+        return () => unsubscribe();
+        
       } catch (err) {
-        console.error('Error fetching carpenters:', err);
+        console.error('Error setting up carpenters listener:', err);
         setError('Failed to load carpenters. Please try again later.');
-      } finally {
         setLoading(false);
       }
     };
@@ -142,14 +152,25 @@ const CarpentryDashboard = () => {
                 />
               </div>
               <div className="p-4">
+                <div className="flex items-center mb-2">
+                  <div className="flex">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span 
+                        key={star} 
+                        className={`text-xl ${star <= Math.round(carpenter.rating || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
+                      >
+                        ★
+                      </span>
+                    ))}
+                  </div>
+                  {carpenter.rating > 0 && (
+                    <span className="ml-1 text-sm font-medium text-gray-800">
+                      {carpenter.rating.toFixed(1)}
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-xl font-bold">{carpenter.firstName} {carpenter.lastName}</h3>
                 <p className="text-gray-600">{carpenter.jobTitle}</p>
-                {carpenter.rating > 0 && (
-                  <div className="mt-2 flex items-center">
-                    <span className="text-yellow-400">★</span>
-                    <span className="ml-1 text-sm text-gray-600">{carpenter.rating.toFixed(1)}</span>
-                  </div>
-                )}
                 {carpenter.address && (
                   <p className="mt-2 text-sm text-gray-500 flex items-start">
                     <svg className="w-4 h-4 mr-1 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

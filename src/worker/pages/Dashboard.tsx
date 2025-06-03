@@ -4,12 +4,12 @@ import { useWorkerJobs } from '@/context/WorkerJobContext';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
-import { WorkerStatus } from '@/types/worker';
 import { format } from 'date-fns';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { sendEmail } from '../../services/emailService';
 import { Job, JobStatus } from '@/types/job';
+import { WorkerStatus } from '@/types/worker';
 
 const statusBadge = (status: string) => {
   const statusMap: Record<string, { bg: string; text: string }> = {
@@ -247,8 +247,8 @@ const WorkerDashboard: React.FC = () => {
                       <td className="py-3 px-4">
                         <input 
                           type="checkbox" 
-                          checked={job.status === 'COMPLETED'}
-                          onChange={(e) => handleStatusChange(job.id, e.target.checked ? 'COMPLETED' : 'IN_PROGRESS')}
+                          checked={job.status === JobStatus.COMPLETED}
+                          onChange={(e) => handleStatusChange(job.id, e.target.checked ? JobStatus.COMPLETED : JobStatus.IN_PROGRESS)}
                           className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                       </td>
@@ -275,7 +275,7 @@ const WorkerDashboard: React.FC = () => {
                       <td className="py-3 px-4">{job.clientPhone || 'N/A'}</td>
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-gray-900">
-                          {job.title || 'Job #' + job.id.substring(0, 6)}
+                          {job.serviceType || 'Job #' + job.id.substring(0, 6)}
                         </div>
                         <div className="text-sm text-gray-500">
                           {job.description || 'No description provided'}
@@ -305,7 +305,7 @@ const WorkerDashboard: React.FC = () => {
                           <div className="hidden group-hover:block absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg z-10">
                             <div className="py-1">
                               <button
-                                onClick={() => updateJobStatus(job.id, 'CANCELLED')}
+                                onClick={() => updateJobStatus(job.id, JobStatus.CANCELLED)}
                                 className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                               >
                                 Cancel Job

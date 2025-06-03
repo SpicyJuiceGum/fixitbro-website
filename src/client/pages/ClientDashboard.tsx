@@ -1,144 +1,3 @@
-/*import React, { useState } from 'react';
-import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/components/ui/use-toast";
-import { Footer } from "@/landing/sections/Footer";
-import { Navbar } from '@/landing/Navbar';
-import { FiUser } from 'react-icons/fi';
-
-const mockBookings = [
-  {
-    name: 'Anthony V. Delgado',
-    job: 'Plumbing',
-    date: '03/20/2025',
-    time: '7:00AM - 8:00AM',
-    status: 'CONFIRMED',
-    phone: '0966-957-1933',
-  },
-  {
-    name: 'Miguel Defalco',
-    job: 'Carpentry',
-    date: '03/19/2025',
-    time: '12:00PM - 3:00PM',
-    status: 'CANCELLED',
-    phone: '0922-864-2050',
-  },
-];
-
-const ClientDashboard = () => {
-  const { user, userProfile, signOut } = useAuth();
-  const { toast } = useToast();
-  const [firstName, setFirstName] = useState(userProfile?.firstName || '');
-  const [lastName, setLastName] = useState(userProfile?.lastName || '');
-  const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState(userProfile?.phoneNumber || '');
-  const [updating, setUpdating] = useState(false);
-
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setUpdating(true);
-    // TODO: Implement update logic
-    setTimeout(() => {
-      toast({ title: 'Profile updated!' });
-      setUpdating(false);
-    }, 1000);
-  };
-
-  const handleLogout = async () => {
-    try {
-      await signOut();
-      toast({
-        title: "Success",
-        description: "You have been logged out successfully!",
-      });
-      window.location.href = "/login";
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to log out. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
-
-  return (
-    <>
-      <Navbar />
-      <div className="min-h-screen w-full flex flex-col items-center bg-gradient-to-b from-gray-100 to-white py-12">
-        <div className="bg-white rounded-[2.5rem] shadow-2xl px-12 py-10 w-full max-w-xl flex flex-col items-center mb-12 border border-gray-100" style={{ boxShadow: '0 8px 32px 0 rgba(31, 38, 135, 0.10)' }}>
-          <div className="flex flex-col items-center mb-6">
-            <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-2 border border-gray-200">
-              <FiUser className="text-5xl text-gray-400" />
-            </div>
-            <h2 className="text-3xl font-semibold mb-2">My Profile</h2>
-          </div>
-          <form className="w-full" onSubmit={handleUpdate}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">Given Name</label>
-                <input type="text" className="w-full border rounded px-3 py-2" value={firstName} onChange={e => setFirstName(e.target.value)} required />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-600 mb-1">Last Name</label>
-                <input type="text" className="w-full border rounded px-3 py-2" value={lastName} onChange={e => setLastName(e.target.value)} required />
-              </div>
-              <div className="sm:col-span-1">
-                <label className="block text-sm text-gray-600 mb-1">Email Address</label>
-                <input type="email" className="w-full border rounded px-3 py-2" value={email} onChange={e => setEmail(e.target.value)} required />
-              </div>
-              <div className="sm:col-span-1">
-                <label className="block text-sm text-gray-600 mb-1">Mobile/Phone Number</label>
-                <input type="text" className="w-full border rounded px-3 py-2" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Optional" />
-              </div>
-            </div>
-            <button type="submit" className="w-full py-3 rounded-full bg-yellow-400 hover:bg-yellow-500 text-white font-bold text-lg shadow transition disabled:opacity-60 mb-2" disabled={updating}>{updating ? 'Updating...' : 'Update'}</button>
-          </form>
-          <button className="text-gray-700 underline text-sm mt-2 mb-2" type="button">Change Password</button>
-          <button onClick={handleLogout} className="text-red-500 underline text-sm mt-2">Logout</button>
-        </div>
-        <div className="w-full max-w-5xl">
-          <h3 className="text-xl font-semibold mb-4 ml-2">Recently Booked</h3>
-          <div className="overflow-x-auto rounded-2xl shadow">
-            <table className="min-w-full bg-white">
-              <thead>
-                <tr className="text-left text-gray-700 border-b">
-                  <th className="py-3 px-4">Name</th>
-                  <th className="py-3 px-4">Job Position</th>
-                  <th className="py-3 px-4">Date & Time</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Worker's Phone Number</th>
-                  <th className="py-3 px-4"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {mockBookings.map((b, i) => (
-                  <tr key={i} className="border-b last:border-0">
-                    <td className="py-3 px-4">{b.name}</td>
-                    <td className="py-3 px-4">{b.job}</td>
-                    <td className="py-3 px-4">{b.date} | {b.time}</td>
-                    <td className="py-3 px-4">
-                      {b.status === 'CONFIRMED' ? (
-                        <span className="bg-green-100 text-green-600 px-3 py-1 rounded text-xs font-semibold">CONFIRMED</span>
-                      ) : (
-                        <span className="bg-red-100 text-red-600 px-3 py-1 rounded text-xs font-semibold">CANCELLED</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">{b.phone}</td>
-                    <td className="py-3 px-4 text-right"> <span className="text-gray-400 cursor-pointer">&#8942;</span> </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </>
-  );
-};
-
-export default ClientDashboard;
-*/
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
@@ -146,6 +5,8 @@ import { db } from '@/server/firebase';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Star } from 'lucide-react';
 import LoadingPage from '@/components/ui/LoadingPage';
 import { useAuth } from '@/context/AuthContext';
 
@@ -178,6 +39,11 @@ export const ClientDashboard: React.FC = () => {
     phoneNumber: '',
   });
   const [updating, setUpdating] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [currentServiceId, setCurrentServiceId] = useState<string | null>(null);
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -237,6 +103,93 @@ export const ClientDashboard: React.FC = () => {
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setProfileForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleCompleteClick = (serviceId: string) => {
+    setCurrentServiceId(serviceId);
+    setShowRatingModal(true);
+  };
+
+  const handleRatingSubmit = async () => {
+    if (!currentServiceId || !user) return;
+    
+    setIsSubmitting(true);
+    try {
+      // Find the current service to get workerId
+      const currentService = services.find(s => s.id === currentServiceId);
+      if (!currentService) throw new Error('Service not found');
+      
+      // Update the service status to 'completed' and save the rating
+      await updateDoc(doc(db, 'serviceRequests', currentServiceId), {
+        status: 'completed',
+        rating,
+        review: review || null,
+        completedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      
+      // Get all ratings for this worker to calculate new average
+      const ratingsQuery = query(
+        collection(db, 'serviceRequests'),
+        where('workerId', '==', currentService.workerId),
+        where('status', '==', 'completed'),
+        where('rating', '>', 0)
+      );
+      
+      const ratingsSnapshot = await getDocs(ratingsQuery);
+      let totalRating = 0;
+      let ratingCount = 0;
+      
+      ratingsSnapshot.forEach(doc => {
+        const data = doc.data();
+        if (data.rating) {
+          totalRating += data.rating;
+          ratingCount++;
+        }
+      });
+      
+      // Calculate new average rating (including the new one we just added)
+      const newAverageRating = totalRating / ratingCount;
+      
+      // Update the worker's average rating
+      await updateDoc(doc(db, 'workers', currentService.workerId), {
+        rating: Number(newAverageRating.toFixed(1)),
+        updatedAt: new Date().toISOString()
+      });
+      
+      // Update the local state
+      setServices(services.map(service => 
+        service.id === currentServiceId 
+          ? { 
+              ...service, 
+              status: 'completed',
+              rating,
+              review: review || null,
+              completedAt: new Date().toISOString()
+            } 
+          : service
+      ));
+      
+      toast({
+        title: 'Thank you!',
+        description: 'Your rating has been submitted and the technician\'s profile has been updated.',
+      });
+      
+      // Reset the form
+      setShowRatingModal(false);
+      setRating(0);
+      setReview('');
+      setCurrentServiceId(null);
+    } catch (error: any) {
+      console.error('Error submitting rating:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to submit rating',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -371,12 +324,24 @@ export const ClientDashboard: React.FC = () => {
                         <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                           service.status === 'confirmed' ? 'bg-green-100 text-green-700' :
                           service.status === 'cancelled' ? 'bg-red-100 text-red-700' :
+                          service.status === 'completed' ? 'bg-blue-100 text-blue-700' :
                           'bg-gray-100 text-gray-700'
                         }`}>
                           {service.status.toUpperCase()}
                         </span>
                       </td>
-                      <td className="px-4 py-3">{service.workerPhoneNumber || '—'}</td>
+                      <td className="px-4 py-3 flex items-center space-x-2">
+                        <span>{service.workerPhoneNumber || '—'}</span>
+                        {service.status !== 'completed' && service.status !== 'cancelled' && (
+                          <button
+                            onClick={() => handleCompleteClick(service.id)}
+                            className="ml-2 px-2 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200 transition-colors"
+                            title="Mark service as completed"
+                          >
+                            Complete
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -386,6 +351,77 @@ export const ClientDashboard: React.FC = () => {
         </div>
       </main>
       <Footer />
+      
+      {/* Rating Modal */}
+      <Dialog open={showRatingModal} onOpenChange={setShowRatingModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rate Your Experience</DialogTitle>
+            <DialogDescription>
+              How would you rate the service you received?
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <div className="flex justify-center mb-4">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRating(star)}
+                  className="p-1 focus:outline-none"
+                >
+                  <Star
+                    className={`h-8 w-8 ${
+                      star <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+            
+            <div className="mt-4">
+              <label htmlFor="review" className="block text-sm font-medium text-gray-700 mb-1">
+                Add a review (optional)
+              </label>
+              <textarea
+                id="review"
+                rows={3}
+                value={review}
+                onChange={(e) => setReview(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-yellow-500 focus:border-yellow-500"
+                placeholder="Share your experience..."
+              />
+            </div>
+            
+            <div className="mt-6 flex justify-end space-x-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRatingModal(false);
+                  setRating(0);
+                  setReview('');
+                }}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleRatingSubmit}
+                disabled={isSubmitting || rating === 0}
+                className={`px-4 py-2 text-sm font-medium text-white rounded-md ${
+                  rating === 0 ? 'bg-yellow-300' : 'bg-yellow-500 hover:bg-yellow-600'
+                }`}
+              >
+                {isSubmitting ? 'Submitting...' : 'Submit Rating'}
+              </button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
+
+export default ClientDashboard;
