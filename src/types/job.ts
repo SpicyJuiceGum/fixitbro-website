@@ -18,6 +18,7 @@ export interface Job {
   clientName?: string;
   clientEmail?: string;
   clientPhone?: string;
+  emergencyContact?: string;
   address?: string;
   scheduledDate?: string;
   scheduledTime?: string;

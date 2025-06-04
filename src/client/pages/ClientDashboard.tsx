@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Star, Menu, X, LayoutDashboard, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Star, LayoutDashboard, User } from 'lucide-react';
 import LoadingPage from '@/components/ui/LoadingPage';
 import { useAuth } from '@/context/AuthContext';
 import { format } from 'date-fns';
@@ -30,12 +30,30 @@ interface ServiceRequest {
 }
 
 export const ClientDashboard: React.FC = () => {  
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const { user, userProfile, isLoading: authLoading } = useAuth();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const { userProfile, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [services, setServices] = useState<ServiceRequest[]>([]);
+  const [services, setServices] = useState<ServiceRequest[]>(() => {
+    // Initialize with loading state
+    return Array(3).fill(null).map((_, index) => ({
+      id: `loading-${index}`,
+      clientId: '',
+      workerId: '',
+      serviceType: 'Loading...',
+      description: 'Loading service details...',
+      status: 'loading',
+      scheduledDate: '',
+      scheduledTime: '',
+      address: 'Loading address...',
+      clientName: 'Loading...',
+      workerName: 'Loading...',
+      isSkeleton: true
+    } as unknown as ServiceRequest));
+  });
   const [profileForm, setProfileForm] = useState({
     firstName: '',
     lastName: '',
@@ -60,10 +78,7 @@ export const ClientDashboard: React.FC = () => {
       serviceType: string;
     }>,
   });
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeSection, setActiveSection] = useState<'dashboard' | 'account'>('dashboard');
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
-
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get('payment_cancelled') === 'true') {
@@ -95,17 +110,68 @@ export const ClientDashboard: React.FC = () => {
           navigate('/login');
           return;
         }
+        
+        setLoading(true);
         const servicesQuery = query(
           collection(db, 'serviceRequests'),
           where('clientId', '==', user.uid)
         );
+        
         const querySnapshot = await getDocs(servicesQuery);
-        const servicesData = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        })) as ServiceRequest[];
+        
+        if (querySnapshot.empty) {
+          setServices([]);
+          return;
+        }
+        
+        // Process services data with proper typing
+        const servicesData = await Promise.all(
+          querySnapshot.docs.map(async (serviceDoc) => {
+            const data = serviceDoc.data();
+            let workerName = 'Unknown Worker';
+            let workerPhoneNumber = '';
+            
+            // Fetch worker details if workerId exists
+            if (data.workerId) {
+              try {
+                const workerDoc = await getDoc(doc(db, 'users', data.workerId));
+                if (workerDoc.exists()) {
+                  const workerData = workerDoc.data();
+                  workerName = `${workerData.firstName || ''} ${workerData.lastName || ''}`.trim() || 'Unknown Worker';
+                  workerPhoneNumber = workerData.phoneNumber || '';
+                }
+              } catch (error) {
+                console.error('Error fetching worker details:', error);
+              }
+            }
+            
+            return {
+              id: serviceDoc.id,
+              clientId: data.clientId || '',
+              workerId: data.workerId || '',
+              serviceType: data.serviceType || 'Unknown Service',
+              description: data.description || 'No description provided',
+              status: data.status || 'pending',
+              scheduledDate: data.scheduledDate || '',
+              scheduledTime: data.scheduledTime || '',
+              address: data.address || 'Address not specified',
+              clientName: data.clientName || 'Unknown Client',
+              workerName,
+              workerPhoneNumber,
+              rating: data.rating || 0,
+              review: data.review || null,
+              completedAt: data.completedAt || null
+            } as ServiceRequest;
+          })
+        );
+        
+        // Sort by scheduled date (newest first)
+        servicesData.sort((a, b) => 
+          new Date(b.scheduledDate).getTime() - new Date(a.scheduledDate).getTime()
+        );
+        
         setServices(servicesData);
-      } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      } catch (error: any) {
         console.error('Error fetching services:', error);
         toast({
           title: 'Error',
@@ -198,14 +264,19 @@ export const ClientDashboard: React.FC = () => {
     
     setIsSubmitting(true);
     try {
-      // Find the current service to get workerId
-      const currentService = services.find(s => s.id === currentServiceId);
-      if (!currentService) throw new Error('Service not found');
+      const serviceRef = doc(db, 'serviceRequests', currentServiceId);
+      const serviceDoc = await getDoc(serviceRef);
       
-      // Update the service status to 'completed' and save the rating
-      await updateDoc(doc(db, 'serviceRequests', currentServiceId), {
-        status: 'completed',
+      if (!serviceDoc.exists()) {
+        throw new Error('Service request not found');
+      }
+      
+      const serviceData = serviceDoc.data() as ServiceRequest;
+      
+      // Update the service request with rating and review
+      await updateDoc(serviceRef, {
         rating,
+        status: 'completed',
         review: review || null,
         completedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -214,7 +285,7 @@ export const ClientDashboard: React.FC = () => {
       // Get all ratings for this worker to calculate new average
       const ratingsQuery = query(
         collection(db, 'serviceRequests'),
-        where('workerId', '==', currentService.workerId),
+        where('workerId', '==', serviceData.workerId),
         where('status', '==', 'completed'),
         where('rating', '>', 0)
       );
@@ -235,7 +306,7 @@ export const ClientDashboard: React.FC = () => {
       const newAverageRating = totalRating / ratingCount;
       
       // Update the worker's average rating
-      await updateDoc(doc(db, 'workers', currentService.workerId), {
+      await updateDoc(doc(db, 'workers', serviceData.workerId), {
         rating: Number(newAverageRating.toFixed(1)),
         updatedAt: new Date().toISOString()
       });
@@ -409,15 +480,38 @@ export const ClientDashboard: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-sm text-gray-600 mb-2">{service.description}</p>
-                        <div className="flex justify-between items-center">
-                          <p className="text-sm text-gray-500">Worker: {service.workerName}</p>
-                          {service.status === 'completed' && !service.rating && (
-                            <button
-                              onClick={() => handleCompleteClick(service.id)}
-                              className="text-sm text-blue-600 hover:text-blue-800"
-                            >
-                              Rate Service
-                            </button>
+                        <div className="flex justify-between items-center mt-2">
+                          <p className="text-sm text-gray-500">
+                            Worker: <span className="font-medium">{service.workerName}</span>
+                            {service.workerPhoneNumber && (
+                              <span className="ml-2 text-xs bg-gray-100 px-2 py-0.5 rounded">
+                                📞 {service.workerPhoneNumber}
+                              </span>
+                            )}
+                          </p>
+                          {service.status === 'completed' && (
+                            <div className="flex items-center space-x-2">
+                              {service.rating ? (
+                                <div className="flex items-center text-sm text-amber-500">
+                                  {[...Array(5)].map((_, i) => (
+                                    <span key={i} className={i < service.rating! ? 'text-yellow-400' : 'text-gray-300'}>
+                                      {i < service.rating! ? '★' : '☆'}
+                                    </span>
+                                  ))}
+                                  <span className="ml-1 text-xs text-gray-500">Rated</span>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => handleCompleteClick(service.id)}
+                                  className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-full shadow-sm text-white bg-[#FFB800] hover:bg-[#e6a600] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#FFB800] transition-colors"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                                  </svg>
+                                  Rate & Review
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>

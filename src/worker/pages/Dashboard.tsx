@@ -32,20 +32,73 @@ const WorkerDashboard: React.FC = () => {
   const { worker, uploadProfilePicture } = useWorkerAuth();
   const { jobs, loading: jobsLoading, updateJobStatus } = useWorkerJobs();
   const navigate = useNavigate();
+  
+  // State for profile data
   const [profile, setProfile] = useState({
-    firstName: worker?.firstName || '',
-    lastName: worker?.lastName || '',
-    email: worker?.email || '',
-    phone: worker?.phoneNumber || '',
-    dob: worker?.dateOfBirth || '',
-    experience: worker?.yearsOfExperience?.toString() || '',
-    profilePic: worker?.profilePicture || '',
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    dob: '',
+    experience: '',
+    profilePic: '',
   });
+  
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [profilePicFile, setProfilePicFile] = useState<File | null>(null);
-  const [profilePicPreview, setProfilePicPreview] = useState<string | null>(profile.profilePic || null);
+  const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null);
   const [validationMsg, setValidationMsg] = useState('');
   const [activeSection, setActiveSection] = useState<'dashboard' | 'account'>('dashboard');
-
+  
+  // Fetch worker data and jobs when component mounts or worker changes
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        
+        // Fetch worker profile data
+        if (worker) {
+          setProfile({
+            firstName: worker.firstName || '',
+            lastName: worker.lastName || '',
+            email: worker.email || '',
+            phone: worker.phoneNumber || '',
+            dob: worker.dateOfBirth || '',
+            experience: worker.yearsOfExperience?.toString() || '',
+            profilePic: worker.profilePicture || '',
+          });
+          setProfilePicPreview(worker.profilePicture || null);
+        }
+      } catch (err) {
+        console.error('Error fetching data:', err);
+        setError('Failed to load data. Please try again later.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, [worker]);
+  
+  // Update local profile state when worker data changes
+  useEffect(() => {
+    if (worker) {
+      setProfile(prev => ({
+        ...prev,
+        firstName: worker.firstName || '',
+        lastName: worker.lastName || '',
+        email: worker.email || '',
+        phone: worker.phoneNumber || '',
+        dob: worker.dateOfBirth || '',
+        experience: worker.yearsOfExperience?.toString() || '',
+        profilePic: worker.profilePicture || '',
+      }));
+      setProfilePicPreview(worker.profilePicture || null);
+    }
+  }, [worker]);
+  
   useEffect(() => {
     if (!worker) return;
     if (worker.status !== WorkerStatus.VERIFIED) {
@@ -57,7 +110,7 @@ const WorkerDashboard: React.FC = () => {
         navigate('/worker/documents', { replace: true });
       }
     }
-  }, [worker, navigate]);
+  }, [worker , navigate]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setProfile({ ...profile, [e.target.name]: e.target.value });
@@ -226,47 +279,51 @@ const WorkerDashboard: React.FC = () => {
                     <table className="min-w-full text-left">
                       <thead className="sticky top-0 bg-white">
                         <tr className="border-b">
-                          <th className="py-3 px-4"><input type="checkbox" disabled /></th>
-                          <th className="py-3 px-4">Name</th>
-                          <th className="py-3 px-4">Address</th>
-                          <th className="py-3 px-4">Date</th>
+                          <th className="py-3 px-4">Client</th>
+                          <th className="py-3 px-4">Service Details</th>
+                          <th className="py-3 px-4">Date & Time</th>
                           <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Phone Number</th>
-                          <th className="py-3 px-4"></th>
+                          <th className="py-3 px-4">Contact</th>
+                          <th className="py-3 px-4">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {jobsLoading ? (
                           <tr>
-                            <td colSpan={7} className="py-4 text-center text-gray-500">
+                            <td colSpan={6} className="py-4 text-center text-gray-500">
                               Loading jobs...
                             </td>
                           </tr>
                         ) : jobs.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-4 text-center text-gray-500">
+                            <td colSpan={6} className="py-4 text-center text-gray-500">
                               No jobs found
                             </td>
                           </tr>
                         ) : (
                           jobs.map((job) => (
                             <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
-                              <td className="py-3 px-4">
-                                <input 
-                                  type="checkbox" 
-                                  checked={job.status === JobStatus.COMPLETED}
-                                  onChange={(e) => handleStatusChange(job.id, e.target.checked ? JobStatus.COMPLETED : JobStatus.IN_PROGRESS)}
-                                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                />
+                              <td className="py-4 px-4">
+                                <div className="font-medium">{job.clientName || 'Unknown Client'}</div>
+                                <div className="text-sm text-gray-500">{job.address || 'N/A'}</div>
                               </td>
-                              <td className="py-3 px-4">{job.clientName || 'Unknown Client'}</td>
-                              <td className="py-3 px-4">{job.address || 'N/A'}</td>
-                              <td className="py-3 px-4">
-                                {job.scheduledDate 
-                                  ? format(new Date(job.scheduledDate), 'MM/dd/yyyy') 
-                                  : 'N/A'}
+                              <td className="py-4 px-4">
+                                <div className="font-medium">{job.serviceType || 'General Service'}</div>
+                                <div className="text-sm text-gray-600 mt-1">
+                                  {job.description || 'No description provided'}
+                                </div>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-4 px-4">
+                                <div className="whitespace-nowrap">
+                                  {job.scheduledDate 
+                                    ? format(new Date(job.scheduledDate), 'MMM d, yyyy')
+                                    : 'N/A'}
+                                </div>
+                                <div className="text-sm text-gray-500">
+                                  {job.scheduledTime || ''}
+                                </div>
+                              </td>
+                              <td className="py-4 px-4">
                                 <select
                                   value={job.status}
                                   onChange={(e) => updateJobStatus(job.id, e.target.value as any)}
@@ -279,13 +336,10 @@ const WorkerDashboard: React.FC = () => {
                                   <option value="CANCELLED">CANCELLED</option>
                                 </select>
                               </td>
-                              <td className="py-3 px-4">{job.clientPhone || 'N/A'}</td>
-                              <td className="px-6 py-4">
-                                <div className="text-sm font-medium text-gray-900">
-                                  {job.serviceType || 'Job #' + job.id.substring(0, 6)}
-                                </div>
+                              <td className="py-4 px-4">
+                                <div className="whitespace-nowrap">{job.clientPhone || 'N/A'}</div>
                                 <div className="text-sm text-gray-500">
-                                  {job.description || 'No description provided'}
+                                  {job.emergencyContact || ''}
                                 </div>
                                 {job.status === JobStatus.PENDING && (
                                   <div className="mt-2 flex space-x-2">
@@ -304,7 +358,7 @@ const WorkerDashboard: React.FC = () => {
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-4 px-4">
                                 <div className="relative group">
                                   <button className="text-gray-400 hover:text-gray-600">
                                     ⋮

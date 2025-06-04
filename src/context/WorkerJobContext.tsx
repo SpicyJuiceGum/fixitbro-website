@@ -21,7 +21,7 @@ export const WorkerJobProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!worker?.id) return;
 
     const jobsQuery = query(
-      collection(db, 'jobs'),
+      collection(db, 'serviceRequests'),
       where('workerId', '==', worker.id)
     );
 
@@ -46,10 +46,10 @@ export const WorkerJobProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const updateJobStatus = async (jobId: string, status: JobStatus) => {
     try {
-      const jobRef = doc(db, 'jobs', jobId);
+      const jobRef = doc(db, 'serviceRequests', jobId);
       await updateDoc(jobRef, {
         status,
-        updatedAt: new Date()
+        updatedAt: new Date().toISOString()
       });
     } catch (error) {
       console.error('Error updating job status:', error);
