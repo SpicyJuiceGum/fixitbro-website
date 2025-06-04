@@ -74,7 +74,7 @@ export const ClientSignUp: React.FC = () => {
         description: "Account created successfully!",
       });
 
-      navigate('/client/dashboard');
+      navigate('/our-services');
     } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       console.error('Error signing up:', error);
       toast({

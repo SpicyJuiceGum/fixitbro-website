@@ -25,6 +25,7 @@ import { AdminDashboard } from '../admin/pages/AdminDashboard';
 import AdminSignUpPage from '../admin/pages/AdminSignUpPage';
 import ChooseAccountType from '../landing/pages/ChooseAccountType';
 import { WaitingApproval } from '../worker/pages/WaitingApproval';
+import Rejected from '../worker/pages/Rejected';
 import { WorkerSignUp } from '../worker/pages/WorkerSignUp';
 import { ClientSignUp } from '../client/pages/ClientSignUp';
 import CarpentryDashboard from '../client/pages/CarpentryDashboard';
@@ -112,7 +113,7 @@ const App = () => (
                     <Routes>
                       <Route path="register" element={<WorkerRegistrationForm />} />
                       <Route path="login" element={<WorkerLogin />} />
-                      <Route path="rejected" element={<div>Application Rejected Page (To be implemented)</div>} />
+                      <Route path="rejected" element={<Rejected />} />
                       <Route path="documents" element={<DocumentUpload />} />
                       <Route path="waiting-approval" element={<WaitingApproval />} />
                       <Route
