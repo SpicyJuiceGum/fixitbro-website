@@ -5,8 +5,6 @@ import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/firebase/config';
 import { sendEmail } from '../../services/emailService';
 import { Job, JobStatus } from '@/types/job';
 import { WorkerStatus } from '@/types/worker';

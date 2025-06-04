@@ -29,6 +29,14 @@ export interface Worker {
   dateOfBirth?: string;
   yearsOfExperience?: number;
   rating?: number;
+  availability?: {
+    days: string[]; // e.g., ['monday', 'tuesday']
+    timeSlots: {
+      start: string; // e.g., '09:00'
+      end: string;   // e.g., '17:00'
+    }[];
+    unavailableDates?: string[]; // ISO date strings
+  };
 }
 
 export interface WorkerRegistrationData {

@@ -1,19 +1,24 @@
+import { useState, useEffect } from 'react';
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
 import LoadingPage from '@/components/ui/LoadingPage';
-import React from "react";
 import { useWorkerAuth } from '@/context/WorkerAuthContext';
 import { NewChatButton } from "@/components/chat/NewChatButton";
 
-
 export const Navbar = () => {
   const { user, userProfile, logout } = useAuth();
-  const { worker, loading } = useWorkerAuth();
-  const navigate = useNavigate();
+  const { worker } = useWorkerAuth();
   const { toast } = useToast();
-  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Set loading to false once user profile is loaded
+  useEffect(() => {
+    setLoading(false);
+  }, [userProfile, worker]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -85,9 +90,6 @@ export const Navbar = () => {
             ) : (
               <div className="flex items-center">
                 Dashboard
-                <span className="ml-2">
-                  <NewChatButton variant="icon" className="text-gray-600 hover:text-gray-900 transition-colors" />
-                </span>
               </div>
             )}
           </Link>
@@ -99,6 +101,7 @@ export const Navbar = () => {
         {user ? (
           <div className="flex items-center gap-4">
             <span className="text-gray-700">Welcome, {user.email}</span>
+            <NewChatButton variant="icon" className="text-gray-600 hover:text-gray-900 transition-colors" />
             <button
               onClick={handleLogout}
               className="text-white text-base bg-red-500 px-5 py-2 rounded-full hover:bg-opacity-90 transition-colors"

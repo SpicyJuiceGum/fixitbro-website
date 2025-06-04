@@ -25,6 +25,7 @@ import { AdminDashboard } from '../admin/pages/AdminDashboard';
 import AdminSignUpPage from '../admin/pages/AdminSignUpPage';
 import ChooseAccountType from '../landing/pages/ChooseAccountType';
 import { WaitingApproval } from '../worker/pages/WaitingApproval';
+import Rejected from '../worker/pages/Rejected';
 import { WorkerSignUp } from '../worker/pages/WorkerSignUp';
 import { ClientSignUp } from '../client/pages/ClientSignUp';
 import CarpentryDashboard from '../client/pages/CarpentryDashboard';
@@ -35,6 +36,9 @@ import { WorkerRegistrationForm } from '@/worker/pages/WorkerRegistrationForm';
 import { DocumentUpload } from '@/worker/DocumentUpload';
 import { WorkerLogin } from '@/worker/pages/Login';
 import WorkerDashboard from '@/worker/pages/Dashboard';
+import { lazy } from 'react';
+
+const AvailabilityPage = lazy(() => import('@/worker/pages/availability'));
 import { ChatPage } from '@/pages/ChatPage';
 import PaymentPage from '@/client/pages/PaymentPage';
 import PaymentConfirmation from '@/client/pages/PaymentConfirmation';
@@ -84,6 +88,8 @@ const App = () => (
                         <Route path="dashboard/technician" element={<TechnicianDashboard />} />
                         <Route path="dashboard/carpentry" element={<CarpentryDashboard />} />
                         <Route path="dashboard/plumbing" element={<PlumbingDashboard />} />
+                        <Route path="chat" element={<ChatPage />} />
+                        <Route path="chat/:chatId" element={<ChatPage />} />
                       </Routes>
                     </RoleProtectedRoute>
                   }
@@ -107,7 +113,7 @@ const App = () => (
                     <Routes>
                       <Route path="register" element={<WorkerRegistrationForm />} />
                       <Route path="login" element={<WorkerLogin />} />
-                      <Route path="rejected" element={<div>Application Rejected Page (To be implemented)</div>} />
+                      <Route path="rejected" element={<Rejected />} />
                       <Route path="documents" element={<DocumentUpload />} />
                       <Route path="waiting-approval" element={<WaitingApproval />} />
                       <Route
@@ -118,6 +124,16 @@ const App = () => (
                               <React.Fragment>
                                 <WorkerDashboard />
                               </React.Fragment>
+                            </React.Suspense>
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="availability"
+                        element={
+                          <ProtectedRoute requireVerification>
+                            <React.Suspense fallback={<div>Loading...</div>}>
+                              <AvailabilityPage />
                             </React.Suspense>
                           </ProtectedRoute>
                         }
@@ -150,8 +166,8 @@ const App = () => (
         </WorkerJobProvider>
       </ChatProvider>
     </WorkerAuthProvider>
-  </AuthProvider>
-</QueryClientProvider>
+    </AuthProvider>
+  </QueryClientProvider>
 );
 
 export default App;

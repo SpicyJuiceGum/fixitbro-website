@@ -24,8 +24,62 @@ export const ServiceSchedule: React.FC = () => {
   const [isHovered, setIsHovered] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth());
   const [calendarYear, setCalendarYear] = useState(new Date().getFullYear());
+  const [calendarDays, setCalendarDays] = useState<Date[]>([]);
+  const [emptySlots, setEmptySlots] = useState<number[]>([]);
+  const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
 
-  interface WorkerData { // Added WorkerData interface
+  // Generate time slots based on worker's availability
+  const generateTimeSlots = () => {
+    if (!worker?.availability?.timeSlots?.length) return [];
+    
+    const slots: string[] = [];
+    const timeSlot = worker.availability.timeSlots[0]; // Using the first time slot for now
+    
+    const [startHour, startMinute] = timeSlot.start.split(':').map(Number);
+    const [endHour, endMinute] = timeSlot.end.split(':').map(Number);
+    
+    let currentHour = startHour;
+    let currentMinute = startMinute;
+    
+    while (currentHour < endHour || (currentHour === endHour && currentMinute <= endMinute)) {
+      const timeString = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+      slots.push(timeString);
+      
+      // Increment by 30 minutes
+      currentMinute += 30;
+      if (currentMinute >= 60) {
+        currentHour++;
+        currentMinute = 0;
+      }
+    }
+    
+    return slots;
+  };
+
+  // Update available time slots when worker data changes
+  useEffect(() => {
+    if (worker?.availability?.timeSlots) {
+      const slots = generateTimeSlots();
+      setAvailableTimeSlots(slots);
+      
+      // Set initial selected time to the first available slot if not set
+      if (slots.length > 0 && !selectedTime) {
+        setSelectedTime(slots[0]);
+      }
+    }
+  }, [worker]);
+
+  interface Availability {
+    days: string[];
+    timeSlots: Array<{
+      start: string;
+      end: string;
+    }>;
+    unavailableDates: string[];
+    updatedAt?: string;
+  }
+
+  interface WorkerData { 
     id: string;
     profilePicture?: string;
     firstName?: string;
@@ -34,6 +88,7 @@ export const ServiceSchedule: React.FC = () => {
     jobTitle?: string;
     job_title?: string;
     phoneNumber?: string;
+    availability?: Availability;
   }
 
   useEffect(() => {
@@ -43,11 +98,11 @@ export const ServiceSchedule: React.FC = () => {
         if (!workerId) throw new Error('No worker selected');
         const workerDoc = await getDoc(doc(db, 'workers', workerId));
         if (workerDoc.exists()) {
-          setWorker({ id: workerDoc.id, ...workerDoc.data() } as WorkerData); // Added type assertion
+          setWorker({ id: workerDoc.id, ...workerDoc.data() } as WorkerData); 
         } else {
           setWorker(null);
         }
-      } catch (error: unknown) { // Changed any to unknown
+      } catch (error: unknown) { 
         toast({
           title: 'Error',
           description: (error instanceof Error ? error.message : String(error)) || 'Failed to load worker info',
@@ -60,13 +115,74 @@ export const ServiceSchedule: React.FC = () => {
     fetchWorker();
   }, [toast, workerId]);
 
+  useEffect(() => {
+    // Generate empty slots for the first day of the month
+    const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+    // Convert Sunday (0) to 6, Monday (1) to 0, etc.
+    const emptyDays = (firstDay + 6) % 7; // Adjust for Monday as first day
+    setEmptySlots(Array(emptyDays).fill(0));
+    
+    // Generate days for the current month
+    const daysInMonth = getDaysInMonth(calendarMonth, calendarYear);
+    const days = Array.from({ length: daysInMonth }, (_, i) => new Date(calendarYear, calendarMonth, i + 1));
+    setCalendarDays(days);
+  }, [calendarMonth, calendarYear]);
+
+  const isWorkerAvailable = (date: Date, time: string): boolean => {
+    if (!worker?.availability) return false;
+    
+    const { days, timeSlots, unavailableDates } = worker.availability;
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    
+    // Check if the selected day is in the worker's available days
+    const isAvailableDay = days.includes(dayName);
+    if (!isAvailableDay) return false;
+    
+    // Check if the selected date is marked as unavailable
+    const dateStr = date.toISOString().split('T')[0];
+    if (unavailableDates?.includes(dateStr)) return false;
+    
+    // Check if the selected time is within any of the available time slots
+    const [selectedHour, selectedMinute] = time.split(':').map(Number);
+    const selectedDateTime = new Date(date);
+    selectedDateTime.setHours(selectedHour, selectedMinute, 0, 0);
+    
+    return timeSlots.some(slot => {
+      const [startHour, startMinute] = slot.start.split(':').map(Number);
+      const [endHour, endMinute] = slot.end.split(':').map(Number);
+      
+      const slotStart = new Date(date);
+      slotStart.setHours(startHour, startMinute, 0, 0);
+      
+      const slotEnd = new Date(date);
+      slotEnd.setHours(endHour, endMinute, 0, 0);
+      
+      return selectedDateTime >= slotStart && selectedDateTime <= slotEnd;
+    });
+  };
+
   const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     setBooking(true);
     try {
       if (!worker) throw new Error('Worker not found');
       if (!selectedDate || !selectedTime || !address || !city || !emergencyContact) {
-        toast({ title: 'Error', description: 'Please fill in all required fields', variant: 'destructive' });
+        toast({ 
+          title: 'Error', 
+          description: 'Please fill in all required fields', 
+          variant: 'destructive' 
+        });
+        setBooking(false);
+        return;
+      }
+      
+      // Check worker availability
+      if (!isWorkerAvailable(selectedDate, selectedTime)) {
+        toast({
+          title: 'Time Slot Unavailable',
+          description: 'The selected time slot is no longer available. Please choose another time.',
+          variant: 'destructive',
+        });
         setBooking(false);
         return;
       }
@@ -97,7 +213,7 @@ export const ServiceSchedule: React.FC = () => {
         emergencyContact,
         clientId: user?.uid,
         serviceType: serviceType,
-        status: 'pending', // Status will be updated to "confirmed" after payment
+        status: 'pending',
         paymentStatus: 'pending',
         createdAt: new Date().toISOString(),
       });
@@ -122,7 +238,7 @@ export const ServiceSchedule: React.FC = () => {
         }
       });
       
-    } catch (error: unknown) { // Changed any to unknown
+    } catch (error: unknown) { 
       toast({ title: 'Error', description: (error instanceof Error ? error.message : String(error)) || 'Failed to book', variant: 'destructive' });
       setBooking(false);
     }
@@ -133,12 +249,22 @@ export const ServiceSchedule: React.FC = () => {
     return new Date(year, month + 1, 0).getDate();
   }
 
+  // Check if a date is available for booking
+  const isDateAvailable = (date: Date): boolean => {
+    if (!worker?.availability) return false;
+    
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    const dateStr = date.toISOString().split('T')[0];
+    
+    return (
+      worker.availability.days.includes(dayName) &&
+      !worker.availability.unavailableDates?.includes(dateStr) &&
+      date >= new Date() // Can't book in the past
+    );
+  };
+
   // Helper to check if the displayed month/year is the current month/year
   const isCurrentMonth = calendarMonth === new Date().getMonth() && calendarYear === new Date().getFullYear();
-
-  // Generate the days for the selected month/year
-  const daysInMonth = getDaysInMonth(calendarMonth, calendarYear);
-  const calendarDays = Array.from({ length: daysInMonth }, (_, i) => new Date(calendarYear, calendarMonth, i + 1));
 
   // Weekday headers (Monday to Sunday)
   const weekdayHeaders = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -150,15 +276,14 @@ export const ServiceSchedule: React.FC = () => {
   // Adjust so that Monday is 0, Sunday is 6
   startDay = (startDay + 6) % 7;
 
-  // Create empty slots for days before the 1st
-  const emptySlots = Array.from({ length: startDay });
+  // Use the emptySlots state instead of a local variable
 
   if (loading) return <LoadingPage />;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f8f8]">
       <Navbar />
-      <main className="flex-grow container mx-auto px-4 py-8">
+<main className="flex-grow container mx-auto px-4 py-8">
         <h1 className="text-5xl font-extrabold text-center mb-2">Schedule a worker now</h1>
         <p className="text-center text-gray-600 mb-10 max-w-2xl mx-auto">
           Choose the right expert for your home repair needs. Whether it's woodwork, electrical fixes, or plumbing solutions, our skilled professionals are ready to help.
@@ -245,9 +370,24 @@ export const ServiceSchedule: React.FC = () => {
             </form>
           </div>
           {/* Right: Availability & Calendar */}
-          <div className="flex-1 max-w-lg bg-yellow-100 rounded-3xl shadow-2xl p-8 flex flex-col items-center">
-            <h2 className="text-2xl font-bold mb-2">Worker's Availability</h2>
-            <p className="mb-6 text-gray-700">Flexible hours! Available daily from <span className="font-bold">7:00 AM - 8:00 PM</span>.<br />Book anytime within this range.</p>
+          <div className="flex-1 max-w-md">
+            {worker?.availability ? (
+              <div className="bg-white rounded-2xl p-6 shadow-lg mb-6">
+                <div className="flex items-center justify-center mb-2">
+                  <span className="text-lg font-semibold mr-2">📅</span>
+                  <span className="text-lg font-semibold">Availability</span>
+                </div>
+                <p className="text-sm text-gray-600 mt-1">
+                  {worker.availability.unavailableDates && worker.availability.unavailableDates.length > 0
+                    ? `Note: Some dates may be marked as unavailable`
+                    : 'Fully available for the selected period'}
+                </p>
+              </div>
+            ) : (
+              <p className="mb-6 text-gray-700">
+                Worker availability not specified. Please contact for scheduling.
+              </p>
+            )}
             <div className="w-full mb-6">
               <div className="flex items-center justify-center mb-2">
                 <span className="text-lg font-semibold mr-2">📅</span>
@@ -299,35 +439,56 @@ export const ServiceSchedule: React.FC = () => {
                 {emptySlots.map((_, idx) => (
                   <div key={`empty-${idx}`} />
                 ))}
-                {calendarDays.map(date => (
-                  <button
-                    key={date.toISOString()}
-                    className={`py-2 rounded-full ${selectedDate?.toDateString() === date.toDateString() ? 'bg-yellow-400 text-white font-bold' : 'bg-white text-gray-700'} transition`}
-                    onClick={() => !booking && setSelectedDate(date)}
-                    type="button"
-                    disabled={
-                      booking ||
-                      // Disable days before today if in the current month/year
-                      (calendarYear === new Date().getFullYear() && calendarMonth === new Date().getMonth() && date.getDate() < new Date().getDate())
-                    }
-                  >
-                    {date.getDate()}
-                  </button>
-                ))}
+                {calendarDays.map((date) => {
+                  const isAvailable = isDateAvailable(date);
+                  const isPastDate = calendarYear === new Date().getFullYear() && 
+                                   calendarMonth === new Date().getMonth() && 
+                                   date.getDate() < new Date().getDate();
+                  const isDisabled = booking || !isAvailable || isPastDate;
+                  
+                  return (
+                    <button
+                      key={date.toISOString()}
+                      className={`py-2 rounded-full ${
+                        selectedDate?.toDateString() === date.toDateString() 
+                          ? 'bg-yellow-400 text-white font-bold' 
+                          : isAvailable 
+                            ? 'bg-white text-gray-700 hover:bg-gray-100' 
+                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      } transition`}
+                      onClick={() => !isDisabled && setSelectedDate(date)}
+                      type="button"
+                      disabled={isDisabled}
+                    >
+                      {date.getDate()}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div className="w-full mt-4">
               <label className="block text-gray-700 font-semibold mb-1">Enter Time</label>
-              <input
-                type="time"
-                className="w-full px-3 py-2 rounded border"
-                value={selectedTime}
-                onChange={e => setSelectedTime(e.target.value)}
-                min="07:00"
-                max="20:00"
-                required
-                disabled={booking}
-              />
+              {availableTimeSlots.length > 0 ? (
+                <select
+                  className="w-full px-3 py-2 rounded border"
+                  value={selectedTime}
+                  onChange={e => setSelectedTime(e.target.value)}
+                  required
+                  disabled={booking}
+                >
+                  {availableTimeSlots.map((time) => (
+                    <option key={time} value={time}>
+                      {new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                      })}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-sm text-gray-500">No available time slots found for this worker.</p>
+              )}
             </div>
           </div>
         </div>

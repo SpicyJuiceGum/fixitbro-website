@@ -4,12 +4,6 @@ import { Hero } from "@/landing/sections/Hero";
 import { Services } from "@/landing/sections/Services";
 import { Testimonial } from "@/landing/sections/Testimonial";
 import { Contact } from "@/landing/sections/Contact";
-import { Link } from 'react-router-dom';
-import { useEffect } from "react";
-import { addDoc, collection } from "firebase/firestore";
-import { db } from "@/server/firebase";
-import { createDocument } from "@/server/firestoreservice";
-import { signInWithEmailAndPassword } from "firebase/auth";
 
 const Index = () => {
   // useEffect(() => {
