@@ -72,12 +72,26 @@ const About = () => {
               />
             </div>
             <div className="lg:w-1/2">
-              <div className="grid grid-cols-1 gap-8">
-                <div className="space-y-2 p-4 bg-gray-50 rounded-xl shadow">
-                  <p className="text-lg font-bold text-black">Name: Juan Dela Cruz</p>
-                  <p className="text-base text-gray-700">Position: Lead Frontend Developer</p>
-                  <p className="text-base text-gray-700">Short Bio: Juan specializes in building responsive and accessible web interfaces. He loves clean code, Tailwind CSS, and mentoring junior devs.</p>
-                  <p className="text-base text-gray-700">Email: juan@fixitbro.com</p>
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-1 p-4 bg-gray-50 rounded-xl shadow">
+                  <p className="text-lg font-bold text-black">Name: John Caleb Restituto</p>
+                  <p className="text-base text-gray-700">Position: Project Manager</p>
+                </div>
+                <div className="space-y-1 p-4 bg-gray-50 rounded-xl shadow">
+                  <p className="text-lg font-bold text-black">Name: Miguel Cecelio Elican</p>
+                  <p className="text-base text-gray-700">Position: Researcher</p>
+                </div>
+                <div className="space-y-1 p-4 bg-gray-50 rounded-xl shadow">
+                  <p className="text-lg font-bold text-black">Name: Nino Renzonald Driz</p>
+                  <p className="text-base text-gray-700">Position: Researcher</p>
+                </div>
+                <div className="space-y-1 p-4 bg-gray-50 rounded-xl shadow">
+                  <p className="text-lg font-bold text-black">Name: Cristian Dave Gulay</p>
+                  <p className="text-base text-gray-700">Position: Developer</p>
+                </div>
+                <div className="space-y-1 p-4 bg-gray-50 rounded-xl shadow">
+                  <p className="text-lg font-bold text-black">Name: Rhiane Miguel Veron Dalumpines</p>
+                  <p className="text-base text-gray-700">Position: Developer</p>
                 </div>
               </div>
             </div>
