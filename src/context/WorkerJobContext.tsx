@@ -2,22 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { db } from '@/server/firebase';
 import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { useWorkerAuth } from './WorkerAuthContext';
-import { JobStatus } from '@/types/job';
-
-export interface Job {
-  id: string;
-  clientId: string;
-  workerId: string;
-  serviceType: string;
-  description: string;
-  address: string;
-  scheduledDate: string;
-  status: JobStatus;
-  clientName: string;
-  clientPhone: string;
-  createdAt: any;
-  updatedAt: any;
-}
+import { Job, JobStatus } from '@/types/job';
 
 interface WorkerJobContextType {
   jobs: Job[];
@@ -47,7 +32,7 @@ export const WorkerJobProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       })) as Job[];
       
       // Sort by creation date (newest first)
-      jobsData.sort((a, b) => b.createdAt?.toDate() - a.createdAt?.toDate());
+      jobsData.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       
       setJobs(jobsData);
       setLoading(false);
