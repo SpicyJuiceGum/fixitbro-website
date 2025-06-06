@@ -3,7 +3,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { db } from '@/server/firebase';
-import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, onSnapshot } from 'firebase/firestore';
 import { doc, updateDoc } from "firebase/firestore";
 import LoadingPage from '@/components/ui/LoadingPage';
 import { WorkerStatus } from '@/types/worker';
@@ -33,6 +33,15 @@ interface Transaction {
   userId: string;
   userName: string;
   platformFee: number;
+}
+
+interface ActiveWorker {
+  id: string;
+  firstName: string;
+  lastName: string;
+  jobTitle: string;
+  lastActive: Date;
+  status: string;
 }
 
 interface PendingWorker {
@@ -65,6 +74,7 @@ export const AdminDashboard: React.FC = () => {
     refundedPayments: 0
   });
   const [pendingWorkers, setPendingWorkers] = useState<PendingWorker[]>([]);
+  const [activeWorkers, setActiveWorkers] = useState<ActiveWorker[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWorkerIds, setSelectedWorkerIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState<'dashboard' | 'workers' | 'reports' | 'payments'>('dashboard');
@@ -124,22 +134,116 @@ export const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    let workersUnsubscribe: () => void;
+    let activeWorkersUnsubscribe: () => void;
 
-    // Define the custom event type
-    type DashboardRefreshEvent = CustomEvent<{ message?: string }>;
-    
-    // Listen for dashboard refresh events
-    const handleRefresh = (event: Event) => {
-      const customEvent = event as unknown as DashboardRefreshEvent;
-      console.log('Dashboard refresh event received:', customEvent.detail);
-      fetchDashboardData();
+    // Initialize real-time listeners
+    const initializeRealTimeListeners = async () => {
+      try {
+        // Get today's date at midnight
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const todayTimestamp = Timestamp.fromDate(today);
+
+        // Set up real-time listener for workers
+        workersUnsubscribe = onSnapshot(
+          query(collection(db, 'workers')),
+          (snapshot) => {
+            const totalWorkers = snapshot.size;
+            
+            // Get pending and under review workers
+            const pendingWorkersList = snapshot.docs
+              .filter(doc => {
+                const worker = doc.data();
+                return worker.status === WorkerStatus.PENDING_VERIFICATION || 
+                       worker.status === WorkerStatus.UNDER_REVIEW;
+              })
+              .map(doc => {
+                const worker = doc.data();
+                return {
+                  id: doc.id,
+                  firstName: worker.first_name || worker.firstName || '',
+                  lastName: worker.last_name || worker.lastName || '',
+                  email: worker.email || '',
+                  jobTitle: worker.job_title || worker.jobTitle || '',
+                  documents: worker.documents || [],
+                  createdAt: worker.created_at || worker.createdAt || new Date().toISOString(),
+                  phoneNumber: worker.phone_number || worker.phoneNumber || ''
+                };
+              });
+
+            // Update stats
+            setStats(prev => ({
+              ...prev,
+              totalWorkers,
+              pendingRequests: pendingWorkersList.length
+            }));
+            setPendingWorkers(pendingWorkersList);
+          },
+          (error) => {
+            console.error('Error listening to workers:', error);
+            toast({
+              title: "Error",
+              description: "Failed to listen to workers",
+              variant: "destructive",
+            });
+          }
+        );
+
+        // Get timestamp for 30 minutes ago
+        const thirtyMinutesAgo = new Date();
+        thirtyMinutesAgo.setMinutes(thirtyMinutesAgo.getMinutes() - 30);
+        const thirtyMinutesAgoTimestamp = Timestamp.fromDate(thirtyMinutesAgo);
+
+        // Set up real-time listener for active workers
+        activeWorkersUnsubscribe = onSnapshot(
+          query(collection(db, 'workers'), where('lastActive', '>=', thirtyMinutesAgoTimestamp)),
+          (snapshot) => {
+            const activeWorkers = snapshot.docs.map(doc => {
+              const data = doc.data();
+              return {
+                id: doc.id,
+                firstName: data.first_name || data.firstName || '',
+                lastName: data.last_name || data.lastName || '',
+                jobTitle: data.job_title || data.jobTitle || '',
+                lastActive: new Date(data.lastActive.toMillis()),
+                status: data.status || 'active'
+              };
+            });
+            setActiveWorkers(activeWorkers);
+            setStats(prev => ({
+              ...prev,
+              activeWorkersToday: activeWorkers.length
+            }));
+          },
+          (error) => {
+            console.error('Error listening to active workers:', error);
+            toast({
+              title: "Error",
+              description: "Failed to listen to active workers",
+              variant: "destructive",
+            });
+          }
+        );
+
+        // Initial fetch for non-real-time data
+        await fetchDashboardData();
+      } catch (error) {
+        console.error('Error initializing real-time listeners:', error);
+        toast({
+          title: "Error",
+          description: "Failed to initialize real-time updates",
+          variant: "destructive",
+        });
+      }
     };
-    
-    // Use type assertion to handle custom event
-    window.addEventListener('dashboardRefresh', handleRefresh as EventListener);
+
+    initializeRealTimeListeners();
+
     return () => {
-      window.removeEventListener('dashboardRefresh', handleRefresh as EventListener);
+      // Clean up listeners
+      if (workersUnsubscribe) workersUnsubscribe();
+      if (activeWorkersUnsubscribe) activeWorkersUnsubscribe();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -165,42 +269,6 @@ export const AdminDashboard: React.FC = () => {
       const activeUsersSnapshot = await getDocs(activeUsersQuery);
       const activeUsersToday = activeUsersSnapshot.size;
 
-      // Fetch workers from Firestore
-      const workersQuery = query(collection(db, 'workers'));
-      const workersSnapshot = await getDocs(workersQuery);
-      const totalWorkers = workersSnapshot.size;
-
-      // Get pending and under review workers with their documents
-      console.log('Total workers found:', workersSnapshot.docs.length);
-      const pendingWorkersList = workersSnapshot.docs
-        .filter(doc => {
-          const worker = doc.data();
-          console.log('Checking worker:', worker.id, 'Status:', worker.status);
-          const isPendingOrUnderReview = 
-            worker.status === WorkerStatus.PENDING_VERIFICATION || 
-            worker.status === WorkerStatus.UNDER_REVIEW;
-          if (isPendingOrUnderReview) {
-            console.log('Found worker requiring review:', worker);
-          }
-          return isPendingOrUnderReview;
-        })
-        .map(doc => {
-          const worker = doc.data();
-          return {
-            id: doc.id, // Use Firestore document ID
-            firstName: worker.first_name || worker.firstName || '',
-            lastName: worker.last_name || worker.lastName || '',
-            email: worker.email || '',
-            jobTitle: worker.job_title || worker.jobTitle || '',
-            documents: worker.documents || [],
-            createdAt: worker.created_at || worker.createdAt || new Date().toISOString(),
-            phoneNumber: worker.phone_number || worker.phoneNumber || ''
-          };
-        });
-
-      // Calculate statistics
-      const pendingWorkersCount = pendingWorkersList.length;
-      
       // Fetch transactions for the selected date range
       const transactionsQuery = query(
         collection(db, 'transactions'),
@@ -226,34 +294,23 @@ export const AdminDashboard: React.FC = () => {
         
       setTransactions(transactionsList);
 
-      // Fetch active workers today
-      const activeWorkersQuery = query(
-        collection(db, 'workers'),
-        where('lastActive', '>=', todayTimestamp)
-      );
-      const activeWorkersSnapshot = await getDocs(activeWorkersQuery);
-      const activeWorkersToday = activeWorkersSnapshot.size;
-
       // Fetch bookings from Firebase
       const bookingsQuery = query(collection(db, 'bookings'));
       const bookingsSnapshot = await getDocs(bookingsQuery);
       const totalBookings = bookingsSnapshot.size;
 
-      setStats({
+      // Update stats with non-real-time data
+      setStats(prev => ({
+        ...prev,
         totalUsers,
-        totalWorkers,
         activeUsersToday,
-        activeWorkersToday,
         totalBookings,
-        pendingRequests: pendingWorkersCount,
         totalRevenue,
         monthlyRevenue,
         successfulPayments,
         failedPayments,
         refundedPayments
-      });
-
-      setPendingWorkers(pendingWorkersList);
+      }));
 
     } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       console.error('Error fetching dashboard data:', error);
@@ -419,6 +476,7 @@ export const AdminDashboard: React.FC = () => {
                     <div>
                       <p className="text-gray-500">Active Workers</p>
                       <p className="text-2xl font-bold">{stats.activeWorkersToday}</p>
+                      <p className="text-sm text-gray-500">(Last 30 minutes)</p>
                     </div>
                   </div>
                 </div>
@@ -433,6 +491,36 @@ export const AdminDashboard: React.FC = () => {
                       <p className="text-2xl font-bold">{stats.pendingRequests}</p>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* Active Workers */}
+              <div className="bg-white p-4 sm:p-12 rounded-2xl shadow-lg mb-6 sm:mb-8">
+                <h2 className="text-xl font-semibold mb-4">Active Workers</h2>
+                <div className="space-y-4">
+                  {activeWorkers.map((worker) => (
+                    <div key={worker.id} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
+                      <div className="flex items-center">
+                        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-3">
+                          {worker.firstName[0]}{worker.lastName?.[0] || ''}
+                        </div>
+                        <div>
+                          <p className="font-medium">{worker.firstName} {worker.lastName}</p>
+                          <p className="text-sm text-gray-500">{worker.jobTitle}</p>
+                          <p className="text-xs text-gray-400">Last active: {new Date(worker.lastActive).toLocaleTimeString()}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className={`px-2 py-1 rounded-full text-xs ${
+                          worker.status === 'active' ? 'bg-green-100 text-green-800' : 
+                          worker.status === 'offline' ? 'bg-gray-100 text-gray-800' : 
+                          'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {worker.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
