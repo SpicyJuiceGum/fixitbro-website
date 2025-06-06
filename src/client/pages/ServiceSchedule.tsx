@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { doc, getDoc, addDoc, collection } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
@@ -20,6 +20,7 @@ export const ServiceSchedule: React.FC = () => {
   const [emergencyContact, setEmergencyContact] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState('');
+  const [description, setDescription] = useState('');
   const [booking, setBooking] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth());
@@ -27,9 +28,38 @@ export const ServiceSchedule: React.FC = () => {
   const [calendarDays, setCalendarDays] = useState<Date[]>([]);
   const [emptySlots, setEmptySlots] = useState<number[]>([]);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
+  const [existingBookings, setExistingBookings] = useState<Array<{scheduledDate: string, scheduledTime: string}>>([]);
 
-  // Generate time slots based on worker's availability
-  const generateTimeSlots = () => {
+  // Fetch existing bookings for the worker
+  useEffect(() => {
+    const fetchBookings = async () => {
+      if (!worker?.id) return;
+      
+      try {
+        const bookingsRef = collection(db, 'serviceRequests');
+        const q = query(
+          bookingsRef,
+          where('workerId', '==', worker.id),
+          where('status', 'in', ['pending', 'accepted', 'in_progress'])
+        );
+        
+        const querySnapshot = await getDocs(q);
+        const bookings = querySnapshot.docs.map(doc => ({
+          scheduledDate: doc.data().scheduledDate,
+          scheduledTime: doc.data().scheduledTime
+        }));
+        
+        setExistingBookings(bookings);
+      } catch (error) {
+        console.error('Error fetching bookings:', error);
+      }
+    };
+    
+    fetchBookings();
+  }, [worker?.id]);
+
+  // Generate time slots based on worker's availability and existing bookings
+  const generateTimeSlots = (selectedDate?: Date | null) => {
     if (!worker?.availability?.timeSlots?.length) return [];
     
     const slots: string[] = [];
@@ -43,7 +73,13 @@ export const ServiceSchedule: React.FC = () => {
     
     while (currentHour < endHour || (currentHour === endHour && currentMinute <= endMinute)) {
       const timeString = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
-      slots.push(timeString);
+      
+      // Check if this time slot is already booked
+      const isBooked = selectedDate ? isTimeSlotBooked(selectedDate, timeString) : false;
+      
+      if (!isBooked) {
+        slots.push(timeString);
+      }
       
       // Increment by 30 minutes
       currentMinute += 30;
@@ -55,19 +91,41 @@ export const ServiceSchedule: React.FC = () => {
     
     return slots;
   };
+  
+  // Check if a specific time slot is already booked
+  const isTimeSlotBooked = (date: Date, time: string): boolean => {
+    if (!existingBookings.length) return false;
+    
+    const dateStr = date.toISOString().split('T')[0];
+    const [hours, minutes] = time.split(':').map(Number);
+    
+    return existingBookings.some(booking => {
+      const bookingDate = new Date(booking.scheduledDate);
+      const bookingDateStr = bookingDate.toISOString().split('T')[0];
+      const [bookingHours, bookingMinutes] = booking.scheduledTime.split(':').map(Number);
+      
+      return bookingDateStr === dateStr && 
+             bookingHours === hours && 
+             bookingMinutes === minutes;
+    });
+  };
 
-  // Update available time slots when worker data changes
+  // Update available time slots when worker data or selected date changes
   useEffect(() => {
     if (worker?.availability?.timeSlots) {
-      const slots = generateTimeSlots();
+      const slots = generateTimeSlots(selectedDate);
       setAvailableTimeSlots(slots);
       
-      // Set initial selected time to the first available slot if not set
-      if (slots.length > 0 && !selectedTime) {
-        setSelectedTime(slots[0]);
+      // Reset selected time if it's not in the available slots
+      if (slots.length > 0) {
+        if (!selectedTime || !slots.includes(selectedTime)) {
+          setSelectedTime(slots[0]);
+        }
+      } else {
+        setSelectedTime('');
       }
     }
-  }, [worker]);
+  }, [worker, selectedDate, existingBookings]);
 
   interface Availability {
     days: string[];
@@ -142,6 +200,9 @@ export const ServiceSchedule: React.FC = () => {
     const dateStr = date.toISOString().split('T')[0];
     if (unavailableDates?.includes(dateStr)) return false;
     
+    // Check if the time slot is already booked
+    if (isTimeSlotBooked(date, time)) return false;
+    
     // Check if the selected time is within any of the available time slots
     const [selectedHour, selectedMinute] = time.split(':').map(Number);
     const selectedDateTime = new Date(date);
@@ -166,7 +227,7 @@ export const ServiceSchedule: React.FC = () => {
     setBooking(true);
     try {
       if (!worker) throw new Error('Worker not found');
-      if (!selectedDate || !selectedTime || !address || !city || !emergencyContact) {
+      if (!selectedDate || !selectedTime || !address || !city || !emergencyContact || !description) {
         toast({ 
           title: 'Error', 
           description: 'Please fill in all required fields', 
@@ -202,20 +263,31 @@ export const ServiceSchedule: React.FC = () => {
       // Get service type from worker's job title or use a default
       const serviceType = worker.jobTitle || worker.job_title || 'General Service';
       
+      // Get client's name from user data
+      const clientDoc = await getDoc(doc(db, 'users', user.uid));
+      const clientData = clientDoc.data();
+      const clientName = clientData?.firstName || clientData?.displayName || 'Client';
+      
       // Create service request in "pending" state
       const docRef = await addDoc(collection(db, 'serviceRequests'), {
         workerId: worker.id,
-        workerName: `${worker.firstName} ${worker.lastName}`,
+        workerName: `${worker.firstName} ${worker.lastName}`.trim(),
         workerPhoneNumber: worker.phoneNumber,
         scheduledDate: selectedDate.toISOString(),
         scheduledTime: selectedTime,
         address: `${address}, ${city}`,
         emergencyContact,
-        clientId: user?.uid,
+        description,
+        clientId: user.uid,
+        clientName: clientName,
         serviceType: serviceType,
         status: 'pending',
         paymentStatus: 'pending',
+        rating: null,
+        review: null,
+        completedAt: null,
         createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
       
       toast({
@@ -345,6 +417,18 @@ export const ServiceSchedule: React.FC = () => {
                   disabled={booking}
                 />
                 <p className="text-xs text-gray-700 mt-1">In case of any changes or emergencies, the worker may need to contact you.</p>
+              </div>
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">Service Description (Required)</label>
+                <textarea
+                  className="w-full px-3 py-2 rounded border min-h-[100px]"
+                  placeholder="Please describe the service you need in detail..."
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  required
+                  disabled={booking}
+                />
+                <p className="text-xs text-gray-700 mt-1">Provide as much detail as possible about the service you need.</p>
               </div>
               <button
                 type="submit"

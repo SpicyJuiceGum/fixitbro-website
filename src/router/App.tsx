@@ -10,7 +10,6 @@ import { ProtectedRoute } from "@/worker/ProtectedRoute";
 import RoleProtectedRoute from "@/worker/pages/RoleProtectedRoute";
 import Index from "../landing/layouts/Index";
 import NotFound from "../landing/pages/NotFound";
-import About from "../landing/pages/About";
 import Login from '../landing/pages/Login';
 import ForgotPassword from '../landing/pages/ForgotPassword';
 import OurServices from '../landing/pages/OurServices';
@@ -44,6 +43,7 @@ import PaymentPage from '@/client/pages/PaymentPage';
 import PaymentConfirmation from '@/client/pages/PaymentConfirmation';
 import { WorkerJobProvider } from '@/context/WorkerJobContext';
 import React from 'react';
+import About from "@/landing/pages/About";
 
 const queryClient = new QueryClient();
 

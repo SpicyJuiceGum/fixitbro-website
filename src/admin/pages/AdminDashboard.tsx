@@ -7,6 +7,7 @@ import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore
 import { doc, updateDoc } from "firebase/firestore";
 import LoadingPage from '@/components/ui/LoadingPage';
 import { WorkerStatus } from '@/types/worker';
+import { LayoutDashboard, Users, FileText, UserCheck, UserX, Clock, CheckCircle, XCircle, RefreshCw, CreditCard, DollarSign, TrendingUp, Download, Calendar, Eye, AlertCircle } from 'lucide-react';
 
 interface DashboardStats {
   totalUsers: number;
@@ -15,15 +16,23 @@ interface DashboardStats {
   activeWorkersToday: number;
   totalBookings: number;
   pendingRequests: number;
+  totalRevenue: number;
+  monthlyRevenue: number;
+  successfulPayments: number;
+  failedPayments: number;
+  refundedPayments: number;
 }
 
-interface DashboardStats {
-  totalUsers: number;
-  totalWorkers: number;
-  activeUsersToday: number;
-  activeWorkersToday: number;
-  totalBookings: number;
-  pendingRequests: number;
+interface Transaction {
+  id: string;
+  amount: number;
+  status: 'success' | 'failed' | 'refunded' | 'pending';
+  type: 'booking' | 'withdrawal' | 'refund' | 'payout';
+  date: string;
+  description: string;
+  userId: string;
+  userName: string;
+  platformFee: number;
 }
 
 interface PendingWorker {
@@ -48,11 +57,71 @@ export const AdminDashboard: React.FC = () => {
     activeUsersToday: 0,
     activeWorkersToday: 0,
     totalBookings: 0,
-    pendingRequests: 0
+    pendingRequests: 0,
+    totalRevenue: 0,
+    monthlyRevenue: 0,
+    successfulPayments: 0,
+    failedPayments: 0,
+    refundedPayments: 0
   });
   const [pendingWorkers, setPendingWorkers] = useState<PendingWorker[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWorkerIds, setSelectedWorkerIds] = useState<string[]>([]);
+  const [activeSection, setActiveSection] = useState<'dashboard' | 'workers' | 'reports' | 'payments'>('dashboard');
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [dateRange, setDateRange] = useState<{ start: Date | null; end: Date | null }>({ 
+    start: new Date(new Date().setDate(1)), // Start of current month
+    end: new Date() // Today
+  });
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
+
+  // Filter transactions based on status
+  useEffect(() => {
+    if (!statusFilter) {
+      setFilteredTransactions(transactions);
+    } else {
+      setFilteredTransactions(transactions.filter(tx => tx.status === statusFilter));
+    }
+  }, [transactions, statusFilter]);
+
+  // Export transactions to CSV
+  const exportToCSV = () => {
+    const headers = ['ID', 'Date', 'User', 'Amount', 'Fee', 'Status', 'Type'];
+    const csvContent = [
+      headers.join(','),
+      ...filteredTransactions.map(tx => [
+        tx.id,
+        new Date(tx.date).toLocaleString(),
+        tx.userName,
+        tx.amount,
+        tx.platformFee || 0,
+        tx.status,
+        tx.type
+      ].map(field => `"${field}"`).join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `transactions_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // View transaction details
+  const viewTransactionDetails = (transaction: Transaction) => {
+    // TODO: Implement transaction details modal
+    console.log('View transaction:', transaction);
+  };
+
+  // Initiate refund
+  const initiateRefund = (transaction: Transaction) => {
+    // TODO: Implement refund flow
+    console.log('Initiate refund for:', transaction);
+  };
 
   useEffect(() => {
     fetchDashboardData();
@@ -131,6 +200,31 @@ export const AdminDashboard: React.FC = () => {
 
       // Calculate statistics
       const pendingWorkersCount = pendingWorkersList.length;
+      
+      // Fetch transactions for the selected date range
+      const transactionsQuery = query(
+        collection(db, 'transactions'),
+        where('date', '>=', Timestamp.fromDate(dateRange.start || new Date(0))),
+        where('date', '<=', Timestamp.fromDate(dateRange.end || new Date()))
+      );
+      const transactionsSnapshot = await getDocs(transactionsQuery);
+      const transactionsList = transactionsSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Transaction[];
+      
+      // Calculate payment statistics
+      const successfulPayments = transactionsList.filter(t => t.status === 'success').length;
+      const failedPayments = transactionsList.filter(t => t.status === 'failed').length;
+      const refundedPayments = transactionsList.filter(t => t.status === 'refunded').length;
+      const totalRevenue = transactionsList
+        .filter(t => t.status === 'success')
+        .reduce((sum, t) => sum + (t.platformFee || 0), 0);
+      const monthlyRevenue = transactionsList
+        .filter(t => t.status === 'success' && new Date(t.date).getMonth() === new Date().getMonth())
+        .reduce((sum, t) => sum + (t.platformFee || 0), 0);
+        
+      setTransactions(transactionsList);
 
       // Fetch active workers today
       const activeWorkersQuery = query(
@@ -151,7 +245,12 @@ export const AdminDashboard: React.FC = () => {
         activeUsersToday,
         activeWorkersToday,
         totalBookings,
-        pendingRequests: pendingWorkersCount
+        pendingRequests: pendingWorkersCount,
+        totalRevenue,
+        monthlyRevenue,
+        successfulPayments,
+        failedPayments,
+        refundedPayments
       });
 
       setPendingWorkers(pendingWorkersList);
@@ -233,127 +332,555 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f8f8]">
       <Navbar />
-      <main className="flex-grow flex flex-col items-center justify-start py-12 px-4">
-        {/* Statistics Card */}
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-10 flex flex-col items-center mb-16">
-          <h2 className="text-3xl font-semibold text-center mb-8">Website Statistics</h2>
-          <div className="grid grid-cols-2 gap-x-12 gap-y-4 w-full mb-8">
-            <div className="flex flex-col items-center">
-              <span className="text-gray-500">Total Users</span>
-              <span className="text-2xl font-bold">{stats.totalUsers.toLocaleString()}</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-500">Workers Registered</span>
-              <span className="text-2xl font-bold">{stats.totalWorkers}</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-500">Active Users Today</span>
-              <span className="text-2xl font-bold">{stats.activeUsersToday}</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-500">Active Workers Today</span>
-              <span className="text-2xl font-bold">{stats.activeWorkersToday}</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-500">Total Bookings</span>
-              <span className="text-2xl font-bold">{stats.totalBookings}</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-500">Pending Requests</span>
-              <span className="text-2xl font-bold">{stats.pendingRequests}</span>
-            </div>
+      <div className="flex-grow flex overflow-hidden">
+        {/* Sidebar */}
+        <div className="fixed md:relative z-30 w-64 bg-white shadow-xl h-[calc(100vh-4rem)] md:h-auto flex-shrink-0">
+          <div className="p-4">
+            <h2 className="text-xl font-bold text-gray-800 mb-6 px-4">Admin Panel</h2>
+            <nav className="space-y-1">
+              <button
+                onClick={() => setActiveSection('dashboard')}
+                className={`w-full flex items-center p-3 rounded-lg transition-colors ${
+                  activeSection === 'dashboard' ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-50 text-gray-700'
+                }`}
+              >
+                <LayoutDashboard className="w-5 h-5" />
+                <span className="ml-3">Dashboard</span>
+              </button>
+
+              <button
+                onClick={() => setActiveSection('workers')}
+                className={`w-full flex items-center p-3 rounded-lg transition-colors ${
+                  activeSection === 'workers' ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-50 text-gray-700'
+                }`}
+              >
+                <Users className="w-5 h-5" />
+                <span className="ml-3">Workers</span>
+                {stats.pendingRequests > 0 && (
+                  <span className="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    {stats.pendingRequests}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => setActiveSection('reports')}
+                className={`w-full flex items-center p-3 rounded-lg transition-colors ${
+                  activeSection === 'reports' ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-50 text-gray-700'
+                }`}
+              >
+                <FileText className="w-5 h-5" />
+                <span className="ml-3">Reports</span>
+              </button>
+              
+              <button
+                onClick={() => setActiveSection('payments')}
+                className={`w-full flex items-center p-3 rounded-lg transition-colors ${
+                  activeSection === 'payments' ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-50 text-gray-700'
+                }`}
+              >
+                <CreditCard className="w-5 h-5" />
+                <span className="ml-3">Payments</span>
+                {(stats.failedPayments > 0 || stats.refundedPayments > 0) && (
+                  <span className="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    {stats.failedPayments + stats.refundedPayments}
+                  </span>
+                )}
+              </button>
+            </nav>
           </div>
-          <button
-            className="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-semibold py-3 rounded-full text-lg shadow transition mb-2"
-            onClick={fetchDashboardData}
-          >
-            Refresh
-          </button>
         </div>
 
-        {/* Pending Worker Request Table */}
-        <div className="w-full max-w-4xl bg-white rounded-xl shadow-xl p-8">
-          <h3 className="text-lg font-bold mb-4">Pending Worker Request</h3>
-          <div className="overflow-x-auto">
-            <table className="min-w-full border-separate border-spacing-y-2">
-              <thead>
-                <tr className="text-left text-gray-700">
-                  <th className="px-2 py-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedWorkerIds.length === pendingWorkers.length && pendingWorkers.length > 0}
-                      onChange={handleSelectAll}
-                    />
-                  </th>
-                  <th className="px-2 py-2">Worker Name</th>
-                  <th className="px-2 py-2">Job Position</th>
-                  <th className="px-2 py-2">Request Date</th>
-                  <th className="px-2 py-2">Phone Number</th>
-                  <th className="px-2 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingWorkers.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="text-center text-gray-400 py-8">No pending worker requests</td>
-                  </tr>
-                ) : (
-                  pendingWorkers.map((worker: PendingWorker) => (
-                    <tr key={worker.id} className="bg-white hover:bg-gray-50 rounded-lg">
-                      <td className="px-2 py-2 align-middle">
-                        <input
-                          type="checkbox"
-                          checked={selectedWorkerIds.includes(worker.id)}
-                          onChange={() => handleSelectWorker(worker.id)}
-                        />
-                      </td>
-                      <td className="px-2 py-2 align-middle">{worker.firstName} {worker.lastName}</td>
-                      <td className="px-2 py-2 align-middle">{worker.jobTitle}</td>
-                      <td className="px-2 py-2 align-middle">{worker.createdAt ? new Date(worker.createdAt).toLocaleDateString() : '-'}</td>
-                      <td className="px-2 py-2 align-middle">{worker.phoneNumber || '-'}</td>
-                      <td className="px-2 py-2 align-middle">
-                        <div className="flex flex-col gap-1">
-                          {worker.documents && worker.documents.length > 0 ? (
-                            worker.documents.map((doc, index) => (
-                              <a
-                                key={index}
-                                href={doc.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-blue-600 hover:underline font-medium text-sm"
-                              >
-                                [{doc.type}]
-                              </a>
-                            ))
-                          ) : (
-                            <span className="text-gray-500">No documents</span>
-                          )}
+        {/* Main Content */}
+        <div className="flex-1 p-4 sm:p-6 sm:pr-40 sm:pl-1 ml-0 md:ml-60 overflow-y-auto h-[calc(100vh-4rem)] w-full max-w-[calc(100vw-15rem)]">
+          {activeSection === 'dashboard' && (
+            <>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 sm:mb-8">Admin Dashboard</h1>
+              
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <div className="bg-white p-6 rounded-2xl shadow-lg">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-blue-100 text-blue-600 mr-4">
+                      <Users className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Total Users</p>
+                      <p className="text-2xl font-bold">{stats.totalUsers.toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-lg">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-green-100 text-green-600 mr-4">
+                      <UserCheck className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Active Workers</p>
+                      <p className="text-2xl font-bold">{stats.activeWorkersToday}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-lg">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-yellow-100 text-yellow-600 mr-4">
+                      <Clock className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Pending Requests</p>
+                      <p className="text-2xl font-bold">{stats.pendingRequests}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Activity */}
+              <div className="bg-white p-4 sm:p-12 rounded-2xl shadow-lg mb-6 sm:mb-8">
+                <h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
+                <div className="space-y-4">
+                  {pendingWorkers.slice(0, 5).map((worker) => (
+                    <div key={worker.id} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
+                      <div className="flex items-center">
+                        <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                          {worker.firstName[0]}{worker.lastName?.[0] || ''}
                         </div>
-                      </td>
-                      <td className="px-2 py-2 align-middle flex items-center gap-2">
+                        <div>
+                          <p className="font-medium">{worker.firstName} {worker.lastName}</p>
+                          <p className="text-sm text-gray-500">Applied as {worker.jobTitle}</p>
+                        </div>
+                      </div>
+                      <div className="flex space-x-2">
                         <button
                           onClick={() => handleVerifyWorker(worker.id)}
-                          className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-sm"
+                          className="p-2 text-green-600 hover:bg-green-50 rounded-full"
+                          title="Approve"
                         >
-                          Approve
+                          <CheckCircle className="w-5 h-5" />
                         </button>
                         <button
                           onClick={() => handleRejectWorker(worker.id)}
-                          className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-full"
+                          title="Reject"
                         >
-                          Reject
+                          <XCircle className="w-5 h-5" />
                         </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
-      </main>
+          {activeSection === 'workers' && (
+            <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold">Worker Applications</h2>
+                <button
+                  onClick={fetchDashboardData}
+                  className="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-white rounded-lg font-medium flex items-center"
+                >
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Refresh
+                </button>
+              </div>
+              
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <input
+                          type="checkbox"
+                          checked={selectedWorkerIds.length === pendingWorkers.length && pendingWorkers.length > 0}
+                          onChange={handleSelectAll}
+                          className="h-4 w-4 text-yellow-500 focus:ring-yellow-400 border-gray-300 rounded"
+                        />
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request Date</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Documents</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {pendingWorkers.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-6 py-4 text-center text-gray-500">
+                          No pending worker requests
+                        </td>
+                      </tr>
+                    ) : (
+                      pendingWorkers.map((worker) => (
+                        <tr key={worker.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <input
+                              type="checkbox"
+                              checked={selectedWorkerIds.includes(worker.id)}
+                              onChange={() => handleSelectWorker(worker.id)}
+                              className="h-4 w-4 text-yellow-500 focus:ring-yellow-400 border-gray-300 rounded"
+                            />
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                                {worker.firstName[0]}{worker.lastName?.[0] || ''}
+                              </div>
+                              <div>
+                                <div className="font-medium text-gray-900">{worker.firstName} {worker.lastName}</div>
+                                <div className="text-sm text-gray-500">{worker.email}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {worker.jobTitle}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {worker.createdAt ? new Date(worker.createdAt).toLocaleDateString() : '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {worker.phoneNumber || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <div className="flex flex-wrap gap-2">
+                              {worker.documents?.length > 0 ? (
+                                worker.documents.map((doc, index) => (
+                                  <a
+                                    key={index}
+                                    href={doc.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded hover:bg-blue-100"
+                                  >
+                                    {doc.type}
+                                  </a>
+                                ))
+                              ) : (
+                                <span className="text-gray-400">No documents</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex justify-end space-x-2">
+                              <button
+                                onClick={() => handleVerifyWorker(worker.id)}
+                                className="text-green-600 hover:text-green-900"
+                                title="Approve"
+                              >
+                                <CheckCircle className="w-5 h-5" />
+                              </button>
+                              <button
+                                onClick={() => handleRejectWorker(worker.id)}
+                                className="text-red-600 hover:text-red-900"
+                                title="Reject"
+                              >
+                                <XCircle className="w-5 h-5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'reports' && (
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <h2 className="text-2xl font-bold mb-6">Reports</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-gray-50 p-6 rounded-xl">
+                  <h3 className="text-lg font-semibold mb-4">User Statistics</h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Users:</span>
+                      <span className="font-medium">{stats.totalUsers}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Active Today:</span>
+                      <span className="font-medium">{stats.activeUsersToday}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-6 rounded-xl">
+                  <h3 className="text-lg font-semibold mb-4">Worker Statistics</h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Workers:</span>
+                      <span className="font-medium">{stats.totalWorkers}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Active Today:</span>
+                      <span className="font-medium">{stats.activeWorkersToday}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'payments' && (
+            <div className="space-y-6">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold">Payment Dashboard</h2>
+                  <p className="text-sm text-gray-500 mt-1">Monitor and manage all payment transactions</p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+                  <div className="flex gap-2 items-center">
+                    <div className="relative">
+                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <input
+                        type="date"
+                        className="border rounded-lg pl-10 pr-3 py-2 text-sm w-full"
+                        value={dateRange.start?.toISOString().split('T')[0] || ''}
+                        onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value ? new Date(e.target.value) : null }))}
+                      />
+                    </div>
+                    <span className="text-gray-500">to</span>
+                    <div className="relative">
+                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <input
+                        type="date"
+                        className="border rounded-lg pl-10 pr-3 py-2 text-sm w-full"
+                        value={dateRange.end?.toISOString().split('T')[0] || ''}
+                        onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value ? new Date(e.target.value) : null }))}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={fetchDashboardData}
+                    className="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-white rounded-lg font-medium flex items-center justify-center"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Refresh
+                  </button>
+                </div>
+              </div>
+
+              {/* Stats Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-green-500">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-green-50 text-green-600 mr-4">
+                      <DollarSign className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500 text-sm font-medium">Total Revenue</p>
+                      <p className="text-2xl font-bold text-gray-800">₱{stats.totalRevenue?.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-blue-500">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-blue-50 text-blue-600 mr-4">
+                      <TrendingUp className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500 text-sm font-medium">Monthly Revenue</p>
+                      <p className="text-2xl font-bold text-gray-800">₱{stats.monthlyRevenue?.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-yellow-500">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-yellow-50 text-yellow-600 mr-4">
+                      <CheckCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500 text-sm font-medium">Successful</p>
+                      <p className="text-2xl font-bold text-gray-800">{stats.successfulPayments}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-red-500">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-red-50 text-red-600 mr-4">
+                      <AlertCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500 text-sm font-medium">Requires Attention</p>
+                      <div className="flex items-center">
+                        <span className="text-2xl font-bold text-gray-800">
+                          {stats.failedPayments + stats.refundedPayments}
+                        </span>
+                        {stats.refundedPayments > 0 && (
+                          <span className="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
+                            {stats.refundedPayments} Refunded
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Transaction History */}
+              <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div className="px-6 py-4 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div>
+                    <h3 className="text-xl font-semibold text-gray-900">Transaction History</h3>
+                    <p className="text-sm text-gray-500">All transactions within the selected date range</p>
+                  </div>
+                  <div className="flex flex-wrap gap-3 items-center">
+                    <div className="flex items-center space-x-2 bg-gray-100 p-1 rounded-lg">
+                      {['all', 'success', 'failed', 'refunded', 'pending'].map((filter) => (
+                        <button
+                          key={filter}
+                          onClick={() => setStatusFilter(filter === 'all' ? null : filter as any)}
+                          className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                            statusFilter === (filter === 'all' ? null : filter)
+                              ? 'bg-white shadow-sm text-gray-900 font-medium'
+                              : 'text-gray-600 hover:bg-gray-200'
+                          }`}
+                        >
+                          {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                    <button 
+                      className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium flex items-center text-sm"
+                      onClick={exportToCSV}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Export CSV
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date & Time</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Details</th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Platform Fee</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {filteredTransactions.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="px-6 py-8 text-center">
+                            <div className="flex flex-col items-center justify-center text-gray-400">
+                              <FileText className="w-12 h-12 mb-2" />
+                              <p className="text-lg font-medium">No transactions found</p>
+                              <p className="text-sm">Try adjusting your filters or date range</p>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredTransactions.map((tx) => (
+                          <tr key={tx.id} className={`${
+                            tx.status === 'refunded' ? 'bg-yellow-50' : 'hover:bg-gray-50'
+                          }`}>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="text-sm font-medium text-gray-900">
+                                {new Date(tx.date).toLocaleDateString()}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {new Date(tx.date).toLocaleTimeString()}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center">
+                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium">
+                                  {tx.userName.charAt(0).toUpperCase()}
+                                </div>
+                                <div className="ml-4">
+                                  <div className="text-sm font-medium text-gray-900">{tx.userName}</div>
+                                  <div className="text-xs text-gray-500">ID: {tx.userId.substring(0, 8)}...</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right">
+                              <div className="text-sm font-medium text-gray-900">
+                                ₱{tx.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </div>
+                              {tx.status === 'refunded' && (
+                                <div className="text-xs text-yellow-600 mt-1">
+                                  Refunded: ₱{tx.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right">
+                              <div className="text-sm text-gray-900">
+                                ₱{tx.platformFee?.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {tx.platformFee ? `${((tx.platformFee / tx.amount) * 100).toFixed(1)}%` : '0%'}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex items-center">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                  tx.status === 'success' ? 'bg-green-100 text-green-800' :
+                                  tx.status === 'failed' ? 'bg-red-100 text-red-800' :
+                                  tx.status === 'refunded' ? 'bg-yellow-100 text-yellow-800' :
+                                  'bg-gray-100 text-gray-800'
+                                }`}>
+                                  {tx.status === 'success' && <CheckCircle className="w-3 h-3 mr-1" />}
+                                  {tx.status === 'failed' && <XCircle className="w-3 h-3 mr-1" />}
+                                  {tx.status === 'refunded' && <RefreshCw className="w-3 h-3 mr-1" />}
+                                  {tx.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}
+                                  {tx.status.charAt(0).toUpperCase() + tx.status.slice(1)}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                tx.type === 'booking' ? 'bg-blue-100 text-blue-800' :
+                                tx.type === 'withdrawal' ? 'bg-purple-100 text-purple-800' :
+                                tx.type === 'refund' ? 'bg-amber-100 text-amber-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {tx.type.charAt(0).toUpperCase() + tx.type.slice(1)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                              <div className="flex items-center space-x-2">
+                                <button 
+                                  className="text-indigo-600 hover:text-indigo-900"
+                                  onClick={() => viewTransactionDetails(tx)}
+                                  title="View details"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </button>
+                                {tx.status === 'success' && tx.type !== 'refund' && (
+                                  <button 
+                                    className="text-yellow-600 hover:text-yellow-900"
+                                    onClick={() => initiateRefund(tx)}
+                                    title="Initiate refund"
+                                  >
+                                    <RefreshCw className="w-4 h-4" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
       <Footer />
     </div>
   );
-}; 
+};
