@@ -1,8 +1,13 @@
 // Types
 export interface User {
   id: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  name: string;
+  role: 'worker' | 'client' | 'admin';
+  status: 'active' | 'inactive' | 'pending';
+  phoneNumber?: string;
+  lastActive?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

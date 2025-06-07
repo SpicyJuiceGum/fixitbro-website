@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { CalendarDays, Wrench, User, FileText } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
+import { collection, query, where, getDocs, getDoc, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/server/firebase';
-import { collection, query, where, getDocs, Timestamp, onSnapshot } from 'firebase/firestore';
-import { doc, updateDoc } from "firebase/firestore";
 import LoadingPage from '@/components/ui/LoadingPage';
 import { WorkerStatus } from '@/types/worker';
-import { LayoutDashboard, Users, FileText, UserCheck, UserX, Clock, CheckCircle, XCircle, RefreshCw, CreditCard, DollarSign, TrendingUp, Download, Calendar, Eye, AlertCircle } from 'lucide-react';
+import { LayoutDashboard, Users, Clock, CheckCircle, XCircle, RefreshCw, CreditCard, DollarSign, TrendingUp, Download, Calendar, Eye, AlertCircle } from 'lucide-react';
 
 interface DashboardStats {
   totalUsers: number;
@@ -33,15 +33,6 @@ interface Transaction {
   userId: string;
   userName: string;
   platformFee: number;
-}
-
-interface ActiveWorker {
-  id: string;
-  firstName: string;
-  lastName: string;
-  jobTitle: string;
-  lastActive: Date;
-  status: string;
 }
 
 interface PendingWorker {
@@ -74,7 +65,6 @@ export const AdminDashboard: React.FC = () => {
     refundedPayments: 0
   });
   const [pendingWorkers, setPendingWorkers] = useState<PendingWorker[]>([]);
-  const [activeWorkers, setActiveWorkers] = useState<ActiveWorker[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWorkerIds, setSelectedWorkerIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState<'dashboard' | 'workers' | 'reports' | 'payments'>('dashboard');
@@ -85,6 +75,89 @@ export const AdminDashboard: React.FC = () => {
   });
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
+  const [activeTab, setActiveTab] = useState<'workers' | 'clients'>('workers');
+const [allUsers, setAllUsers] = useState<Array<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: 'worker' | 'client';
+    status: 'active' | 'inactive' | 'pending';
+    lastActive?: Date;
+    phoneNumber?: string;
+  }>>([]);
+
+  // Filter users based on role
+  const workers = allUsers.filter(user => user.role === 'worker');
+  const clients = allUsers.filter(user => user.role === 'client');
+
+  // Fetch all users with their contact information
+  useEffect(() => {
+    const fetchAllUsers = async () => {
+      try {
+        console.log('Fetching users...');
+        // First, get all users from the users collection
+        const usersQuery = query(collection(db, 'users'));
+        const usersSnapshot = await getDocs(usersQuery);
+        console.log('Total users found:', usersSnapshot.size);
+        
+        // Fetch additional profile data for each user based on their role
+        const usersData = await Promise.all(usersSnapshot.docs.map(async (userDoc) => {
+          const userData = userDoc.data();
+          console.log(`Processing user ${userDoc.id}:`, { email: userData.email, role: userData.role });
+          
+          let phoneNumber = userData.phoneNumber || '';
+          console.log('Initial phone number from user doc:', phoneNumber);
+          
+          // If no phone number in user data, try to fetch from role-specific collection
+          if (!phoneNumber) {
+            const profilePath = `${userData.role}s/${userDoc.id}`;
+            console.log(`Fetching profile from: ${profilePath}`);
+            try {
+              const profileRef = doc(db, `${userData.role}s`, userDoc.id);
+              const profileDoc = await getDoc(profileRef);
+              console.log('Profile doc exists:', profileDoc.exists());
+              
+              if (profileDoc.exists()) {
+                const profileData = profileDoc.data() as { phoneNumber?: string; contactNumber?: string };
+                console.log('Profile data:', profileData);
+                phoneNumber = profileData.phoneNumber || profileData.contactNumber || '';
+                console.log('Found phone number in profile:', phoneNumber);
+              }
+            } catch (error) {
+              console.error(`Error fetching ${userData.role} profile for user ${userDoc.id}:`, error);
+            }
+          }
+          
+          const userWithPhone = {
+            id: userDoc.id,
+            firstName: userData.firstName || '',
+            lastName: userData.lastName || '',
+            email: userData.email || '',
+            role: userData.role || 'client',
+            status: userData.status || 'active',
+            phoneNumber,
+            lastActive: userData.lastActive?.toDate()
+          };
+          
+          console.log('Final user data:', userWithPhone);
+          return userWithPhone;
+        }));
+        
+        console.log('All users with phone numbers:', usersData);
+        setAllUsers(usersData);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to fetch users',
+          variant: 'destructive',
+        });
+      }
+    };
+
+    fetchAllUsers();
+  }, []);
 
   // Filter transactions based on status
   useEffect(() => {
@@ -133,119 +206,61 @@ export const AdminDashboard: React.FC = () => {
     console.log('Initiate refund for:', transaction);
   };
 
-  useEffect(() => {
-    let workersUnsubscribe: () => void;
-    let activeWorkersUnsubscribe: () => void;
-
-    // Initialize real-time listeners
-    const initializeRealTimeListeners = async () => {
-      try {
-        // Get today's date at midnight
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const todayTimestamp = Timestamp.fromDate(today);
-
-        // Set up real-time listener for workers
-        workersUnsubscribe = onSnapshot(
-          query(collection(db, 'workers')),
-          (snapshot) => {
-            const totalWorkers = snapshot.size;
-            
-            // Get pending and under review workers
-            const pendingWorkersList = snapshot.docs
-              .filter(doc => {
-                const worker = doc.data();
-                return worker.status === WorkerStatus.PENDING_VERIFICATION || 
-                       worker.status === WorkerStatus.UNDER_REVIEW;
-              })
-              .map(doc => {
-                const worker = doc.data();
-                return {
-                  id: doc.id,
-                  firstName: worker.first_name || worker.firstName || '',
-                  lastName: worker.last_name || worker.lastName || '',
-                  email: worker.email || '',
-                  jobTitle: worker.job_title || worker.jobTitle || '',
-                  documents: worker.documents || [],
-                  createdAt: worker.created_at || worker.createdAt || new Date().toISOString(),
-                  phoneNumber: worker.phone_number || worker.phoneNumber || ''
-                };
-              });
-
-            // Update stats
-            setStats(prev => ({
-              ...prev,
-              totalWorkers,
-              pendingRequests: pendingWorkersList.length
-            }));
-            setPendingWorkers(pendingWorkersList);
-          },
-          (error) => {
-            console.error('Error listening to workers:', error);
-            toast({
-              title: "Error",
-              description: "Failed to listen to workers",
-              variant: "destructive",
-            });
-          }
-        );
-
-        // Get timestamp for 30 minutes ago
-        const thirtyMinutesAgo = new Date();
-        thirtyMinutesAgo.setMinutes(thirtyMinutesAgo.getMinutes() - 30);
-        const thirtyMinutesAgoTimestamp = Timestamp.fromDate(thirtyMinutesAgo);
-
-        // Set up real-time listener for active workers
-        activeWorkersUnsubscribe = onSnapshot(
-          query(collection(db, 'workers'), where('lastActive', '>=', thirtyMinutesAgoTimestamp)),
-          (snapshot) => {
-            const activeWorkers = snapshot.docs.map(doc => {
-              const data = doc.data();
-              return {
-                id: doc.id,
-                firstName: data.first_name || data.firstName || '',
-                lastName: data.last_name || data.lastName || '',
-                jobTitle: data.job_title || data.jobTitle || '',
-                lastActive: new Date(data.lastActive.toMillis()),
-                status: data.status || 'active'
-              };
-            });
-            setActiveWorkers(activeWorkers);
-            setStats(prev => ({
-              ...prev,
-              activeWorkersToday: activeWorkers.length
-            }));
-          },
-          (error) => {
-            console.error('Error listening to active workers:', error);
-            toast({
-              title: "Error",
-              description: "Failed to listen to active workers",
-              variant: "destructive",
-            });
-          }
-        );
-
-        // Initial fetch for non-real-time data
-        await fetchDashboardData();
-      } catch (error) {
-        console.error('Error initializing real-time listeners:', error);
-        toast({
-          title: "Error",
-          description: "Failed to initialize real-time updates",
-          variant: "destructive",
+  // Fetch workers data
+  const fetchWorkersData = async () => {
+    try {
+      const workersSnapshot = await getDocs(collection(db, 'workers'));
+      const totalWorkers = workersSnapshot.size;
+      
+      // Get pending and under review workers
+      const pendingWorkersList = workersSnapshot.docs
+        .filter(doc => {
+          const worker = doc.data();
+          return worker.status === WorkerStatus.PENDING_VERIFICATION || 
+                 worker.status === WorkerStatus.UNDER_REVIEW;
+        })
+        .map(doc => {
+          const worker = doc.data();
+          return {
+            id: doc.id,
+            firstName: worker.first_name || worker.firstName || '',
+            lastName: worker.last_name || worker.lastName || '',
+            email: worker.email || '',
+            jobTitle: worker.job_title || worker.jobTitle || '',
+            documents: worker.documents || [],
+            createdAt: worker.created_at || worker.createdAt || new Date().toISOString(),
+            phoneNumber: worker.phone_number || worker.phoneNumber || ''
+          };
         });
-      }
-    };
 
-    initializeRealTimeListeners();
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        totalWorkers,
+        pendingRequests: pendingWorkersList.length
+      }));
+      setPendingWorkers(pendingWorkersList);
+    } catch (error) {
+      console.error('Error fetching workers data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch workers data",
+        variant: "destructive",
+      });
+    }
+  };
 
-    return () => {
-      // Clean up listeners
-      if (workersUnsubscribe) workersUnsubscribe();
-      if (activeWorkersUnsubscribe) activeWorkersUnsubscribe();
+  // Initial data fetch
+  useEffect(() => {
+    const loadData = async () => {
+      await Promise.all([
+        fetchDashboardData(),
+        fetchWorkersData()
+      ]);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    
+    loadData();
+  }, []);
 
   const fetchDashboardData = async () => {
     try {
@@ -256,18 +271,24 @@ export const AdminDashboard: React.FC = () => {
       today.setHours(0, 0, 0, 0);
       const todayTimestamp = Timestamp.fromDate(today);
 
-      // Fetch all users from Firebase
-      const usersQuery = query(collection(db, 'users'));
+      // Fetch all non-admin users from Firebase
+      const usersQuery = query(
+        collection(db, 'users'),
+        where('role', '!=', 'admin')
+      );
       const usersSnapshot = await getDocs(usersQuery);
       const totalUsers = usersSnapshot.size;
 
-      // Fetch active users today
+      // Fetch active users and filter client-side to avoid composite index
       const activeUsersQuery = query(
         collection(db, 'users'),
         where('lastActive', '>=', todayTimestamp)
       );
       const activeUsersSnapshot = await getDocs(activeUsersQuery);
-      const activeUsersToday = activeUsersSnapshot.size;
+      // Filter out admin users client-side
+      const activeUsersToday = activeUsersSnapshot.docs
+        .filter(doc => doc.data().role !== 'admin')
+        .length;
 
       // Fetch transactions for the selected date range
       const transactionsQuery = query(
@@ -294,8 +315,11 @@ export const AdminDashboard: React.FC = () => {
         
       setTransactions(transactionsList);
 
-      // Fetch bookings from Firebase
-      const bookingsQuery = query(collection(db, 'bookings'));
+      // Fetch completed bookings from Firebase
+      const bookingsQuery = query(
+        collection(db, 'bookings'),
+        where('status', '==', 'completed')
+      );
       const bookingsSnapshot = await getDocs(bookingsQuery);
       const totalBookings = bookingsSnapshot.size;
 
@@ -420,16 +444,7 @@ export const AdminDashboard: React.FC = () => {
                 )}
               </button>
 
-              <button
-                onClick={() => setActiveSection('reports')}
-                className={`w-full flex items-center p-3 rounded-lg transition-colors ${
-                  activeSection === 'reports' ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-50 text-gray-700'
-                }`}
-              >
-                <FileText className="w-5 h-5" />
-                <span className="ml-3">Reports</span>
-              </button>
-              
+
               <button
                 onClick={() => setActiveSection('payments')}
                 className={`w-full flex items-center p-3 rounded-lg transition-colors ${
@@ -455,7 +470,8 @@ export const AdminDashboard: React.FC = () => {
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 sm:mb-8">Admin Dashboard</h1>
               
               {/* Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                {/* Total Users Card */}
                 <div className="bg-white p-6 rounded-2xl shadow-lg">
                   <div className="flex items-center">
                     <div className="p-3 rounded-full bg-blue-100 text-blue-600 mr-4">
@@ -468,19 +484,33 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Total Workers Card */}
                 <div className="bg-white p-6 rounded-2xl shadow-lg">
                   <div className="flex items-center">
                     <div className="p-3 rounded-full bg-green-100 text-green-600 mr-4">
-                      <UserCheck className="w-6 h-6" />
+                      <Wrench className="w-6 h-6" />
                     </div>
                     <div>
-                      <p className="text-gray-500">Active Workers</p>
-                      <p className="text-2xl font-bold">{stats.activeWorkersToday}</p>
-                      <p className="text-sm text-gray-500">(Last 30 minutes)</p>
+                      <p className="text-gray-500">Total Workers</p>
+                      <p className="text-2xl font-bold">{workers.length.toLocaleString()}</p>
                     </div>
                   </div>
                 </div>
 
+                {/* Total Clients Card */}
+                <div className="bg-white p-6 rounded-2xl shadow-lg">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-indigo-100 text-indigo-600 mr-4">
+                      <User className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Total Clients</p>
+                      <p className="text-2xl font-bold">{clients.length.toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pending Requests Card */}
                 <div className="bg-white p-6 rounded-2xl shadow-lg">
                   <div className="flex items-center">
                     <div className="p-3 rounded-full bg-yellow-100 text-yellow-600 mr-4">
@@ -488,39 +518,98 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-gray-500">Pending Requests</p>
-                      <p className="text-2xl font-bold">{stats.pendingRequests}</p>
+                      <p className="text-2xl font-bold">{pendingWorkers.length}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Total Bookings Card */}
+                <div className="bg-white p-6 rounded-2xl shadow-lg">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-purple-100 text-purple-600 mr-4">
+                      <CalendarDays className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Total Bookings</p>
+                      <p className="text-2xl font-bold">{stats.totalBookings.toLocaleString()}</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Active Workers */}
-              <div className="bg-white p-4 sm:p-12 rounded-2xl shadow-lg mb-6 sm:mb-8">
-                <h2 className="text-xl font-semibold mb-4">Active Workers</h2>
-                <div className="space-y-4">
-                  {activeWorkers.map((worker) => (
-                    <div key={worker.id} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
-                      <div className="flex items-center">
-                        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-3">
-                          {worker.firstName[0]}{worker.lastName?.[0] || ''}
-                        </div>
-                        <div>
-                          <p className="font-medium">{worker.firstName} {worker.lastName}</p>
-                          <p className="text-sm text-gray-500">{worker.jobTitle}</p>
-                          <p className="text-xs text-gray-400">Last active: {new Date(worker.lastActive).toLocaleTimeString()}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          worker.status === 'active' ? 'bg-green-100 text-green-800' : 
-                          worker.status === 'offline' ? 'bg-gray-100 text-gray-800' : 
-                          'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {worker.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+              {/* Users List Card */}
+              <div className="bg-white p-6 rounded-2xl shadow-lg mb-6">
+                <h2 className="text-xl font-semibold mb-4">Users Management</h2>
+                
+                {/* Tabs */}
+                <div className="border-b border-gray-200 mb-4">
+                  <nav className="-mb-px flex space-x-8">
+                    <button
+                      onClick={() => setActiveTab('workers')}
+                      className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                        activeTab === 'workers'
+                          ? 'border-yellow-500 text-yellow-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      Workers ({workers.length})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('clients')}
+                      className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                        activeTab === 'clients'
+                          ? 'border-yellow-500 text-yellow-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      Clients ({clients.length})
+                    </button>
+                  </nav>
+                </div>
+
+                {/* Users Table - Personal Information Only */}
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact Number</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {(activeTab === 'workers' ? workers : clients).map((user) => (
+                        <tr key={user.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium">
+                                {user.firstName?.[0]}{user.lastName?.[0] || ''}
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900">
+                                  {user.firstName} {user.lastName}
+                                </div>
+                                <div className="text-xs text-gray-500">
+                                  <div>ID: {user.id.substring(0, 8)}...</div>
+                                  {user.phoneNumber && (
+                                    <div className="mt-1">{user.phoneNumber}</div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-900">{user.email}</div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-900">
+                              {user.phoneNumber || '-'}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
@@ -753,7 +842,7 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {/* Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                 <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-green-500">
                   <div className="flex items-center">
                     <div className="p-3 rounded-full bg-green-50 text-green-600 mr-4">
