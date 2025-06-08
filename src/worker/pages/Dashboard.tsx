@@ -10,7 +10,7 @@ import { Job, JobStatus } from '@/types/job';
 import { WorkerStatus } from '@/types/worker';
 import { LayoutDashboard, User } from 'lucide-react';
 
-const statusBadge = (status: string) => {
+const getStatusStyle = (status: string) => {
   const statusMap: Record<string, { bg: string; text: string }> = {
     'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-700' },
     'ACCEPTED': { bg: 'bg-blue-100', text: 'text-blue-700' },
@@ -19,19 +19,17 @@ const statusBadge = (status: string) => {
     'CANCELLED': { bg: 'bg-red-100', text: 'text-red-700' },
   };
   
-  const statusStyle = statusMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' };
-  
-  return (
-    <span className={`${statusStyle.bg} ${statusStyle.text} px-3 py-1 rounded-full text-xs font-semibold`}>
-      {status.replace('_', ' ')}
-    </span>
-  );
+  return statusMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' };
 };
+
+
 
 const WorkerDashboard: React.FC = () => {
   const { worker, uploadProfilePicture } = useWorkerAuth();
   const { jobs, loading: jobsLoading, updateJobStatus } = useWorkerJobs();
   const navigate = useNavigate();
+  
+
   
   // State for profile data
   const [profile, setProfile] = useState({
@@ -150,31 +148,45 @@ const WorkerDashboard: React.FC = () => {
     if (!newStatus) return;
     
     try {
+      // Convert status to lowercase with hyphens for client compatibility
+      const clientStatus = newStatus.toLowerCase().replace('_', '-') as JobStatus;
+      
+      // Update the job status in the database
       await updateJobStatus(jobId, newStatus);
       
+      // The jobs list will be automatically updated by the WorkerJobContext's onSnapshot listener
+      
+      // Send email notification
       const job = jobs.find(j => j.id === jobId) as Job | undefined;
       if (job) {
         const clientEmail = job.clientEmail || '';
         const clientName = job.clientName || 'Client';
         
         if (clientEmail) {
-          await sendEmail({
-            to: clientEmail,
-            subject: `Job Status Update - ${job.title || 'Your Job'}`,
-            text: `Hello ${clientName},\n\nYour job has been updated to status: ${newStatus.replace('_', ' ')}.\n\nThank you for using our service.\n\nBest regards,\nFixItBro Team`,
-            html: `
-              <div>
-                <h2>Hello ${clientName},</h2>
-                <p>Your job has been updated to status: <strong>${newStatus.replace('_', ' ')}</strong>.</p>
-                <p>Thank you for using our service.</p>
-                <p>Best regards,<br>FixItBro Team</p>
-              </div>
-            `
-          });
+          try {
+            await sendEmail({
+              to: clientEmail,
+              subject: `Job Status Update - ${job.serviceType || 'Your Service'}`,
+              text: `Hello ${clientName},\n\nYour ${job.serviceType || 'service'} has been updated to status: ${newStatus.replace('_', ' ')}.\n\nThank you for using our service.\n\nBest regards,\nFixItBro Team`,
+              html: `
+                <div>
+                  <h2>Hello ${clientName},</h2>
+                  <p>Your ${job.serviceType || 'service'} has been updated to status: <strong>${newStatus.replace('_', ' ')}</strong>.</p>
+                  <p>Thank you for using our service.</p>
+                  <p>Best regards,<br>FixItBro Team</p>
+                </div>
+              `
+            });
+          } catch (emailError) {
+            console.error('Error sending email:', emailError);
+            // Don't fail the whole operation if email fails
+          }
         }
       }
     } catch (error) {
       console.error('Error updating job status:', error);
+      // Revert the optimistic update if there's an error
+      // The next Firestore update will correct the UI
     }
   };
   
@@ -324,17 +336,31 @@ const WorkerDashboard: React.FC = () => {
                                 </div>
                               </td>
                               <td className="py-4 px-4">
-                                <select
-                                  value={job.status}
-                                  onChange={(e) => updateJobStatus(job.id, e.target.value as any)}
-                                  className={`${statusBadge(job.status).props.className} border-0 py-1 pr-8 text-xs font-semibold`}
-                                >
-                                  <option value="PENDING">PENDING</option>
-                                  <option value="ACCEPTED">ACCEPTED</option>
-                                  <option value="IN_PROGRESS">IN PROGRESS</option>
-                                  <option value="COMPLETED">COMPLETED</option>
-                                  <option value="CANCELLED">CANCELLED</option>
-                                </select>
+                                <div className="flex items-center">
+                                  <div className="relative inline-block min-w-[150px] z-10">
+                                    <select
+                                      value={job.status}
+                                      onChange={(e) => handleStatusChange(job.id, e.target.value as JobStatus)}
+                                      className={`${getStatusStyle(job.status).bg} ${getStatusStyle(job.status).text} border-0 py-2 pl-3 pr-8 text-xs font-semibold appearance-none w-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 rounded-md shadow-sm`}
+                                      style={{
+                                        WebkitAppearance: 'none',
+                                        MozAppearance: 'none',
+                                        paddingRight: '2rem',
+                                      }}
+                                    >
+                                      <option value="PENDING">PENDING</option>
+                                      <option value="ACCEPTED">ACCEPTED</option>
+                                      <option value="IN_PROGRESS">IN PROGRESS</option>
+                                      <option value="COMPLETED">COMPLETED</option>
+                                      <option value="CANCELLED">CANCELLED</option>
+                                    </select>
+                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                                      </svg>
+                                    </div>
+                                  </div>
+                                </div>
                               </td>
                               <td className="py-4 px-4">
                                 <div className="whitespace-nowrap">{job.clientPhone || 'N/A'}</div>
