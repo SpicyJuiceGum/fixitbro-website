@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, updateDoc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/server/firebase';
@@ -153,10 +153,94 @@ const ClientDashboard: React.FC = () => {
     }
   };
 
+  // Set up real-time listener for payments
+  useEffect(() => {
+    if (!user) return;
+    
+    const paymentsRef = collection(db, 'payments');
+    const q = query(paymentsRef, where('userId', '==', user.uid));
+    
+    const unsubscribe = onSnapshot(q, 
+      async (querySnapshot) => {
+        try {
+          let totalSpent = 0;
+          let pendingPayments = 0;
+          let completedPayments = 0;
+          const recentTransactions: Array<{
+            id: string;
+            amount: number;
+            date: string;
+            status: PaymentStatus;
+            serviceType: string;
+          }> = [];
+          
+          querySnapshot.forEach((doc) => {
+            const payment = doc.data();
+            // Ensure amount is treated as a number
+            const amount = Number(payment.amount) || 0;
+            const status = payment.status as PaymentStatus;
+            
+            if (status === 'paid') {
+              totalSpent += amount;
+              completedPayments += amount;
+            } else if (status === 'pending') {
+              pendingPayments += amount;
+            }
+            
+            // Only add to recent transactions if amount is greater than 0
+            if (amount > 0) {
+              recentTransactions.push({
+                id: doc.id,
+                amount,
+                date: payment.updatedAt || payment.createdAt || new Date().toISOString(),
+                status,
+                serviceType: payment.serviceType || 'Service',
+              });
+            }
+          });
+          
+          console.log('Payment Summary:', {
+            totalSpent,
+            completedPayments,
+            pendingPayments,
+            transactionCount: recentTransactions.length
+          });
+          
+          setFinancialSummary({
+            totalSpent,
+            pendingPayments,
+            completedPayments,
+            recentTransactions: recentTransactions
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+              .slice(0, 5),
+          });
+        } catch (error) {
+          console.error('Error processing payment data:', error);
+          toast({
+            title: 'Error',
+            description: 'Failed to update payment information.',
+            variant: 'destructive',
+          });
+        }
+      },
+      (error) => {
+        console.error('Error listening to payments:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to receive payment updates.',
+          variant: 'destructive',
+        });
+      }
+    );
+    
+    return () => unsubscribe();
+  }, [user, toast]);
+  
   // Update filtered services whenever services or activeTab changes
   useEffect(() => {
     if (services.length === 0) return;
     
+    // Filter services based on active tab
     const filtered = services.filter(service => {
       if (activeTab === 'upcoming') {
         return ['pending', 'accepted', 'in-progress'].includes(service.status);
@@ -499,18 +583,23 @@ const ClientDashboard: React.FC = () => {
   };
 
   // Filter and sort services based on active tab
-  const filteredServices = services
-    .filter(service => {
-      if (activeTab === 'upcoming') {
-        return ['pending', 'accepted', 'in-progress'].includes(service.status);
-      }
-      return ['completed', 'cancelled'].includes(service.status);
-    })
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  if (loading && services.length === 0) {
-    return <LoadingPage />;
-  }
+  const filteredServices = useMemo(() => {
+    return services
+      .filter(service => {
+        if (activeTab === 'upcoming') {
+          return ['pending', 'accepted', 'in-progress'].includes(service.status);
+        }
+        return ['completed', 'cancelled'].includes(service.status);
+      })
+      .sort((a, b) => {
+        // Combine scheduled date and time for comparison
+        const dateA = new Date(`${a.scheduledDate}T${a.scheduledTime}`).getTime();
+        const dateB = new Date(`${b.scheduledDate}T${b.scheduledTime}`).getTime();
+  
+        // Sort by closest date first (ascending order)
+        return dateA - dateB;
+      });
+  }, [services, activeTab]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -585,8 +674,10 @@ const ClientDashboard: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Services Section */}
           <div className="lg:col-span-2">
-            <div className="bg-white shadow overflow-hidden sm:rounded-lg">
-              <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+            {/* Make the entire card scrollable */}
+            <div className="bg-white shadow overflow-hidden sm:rounded-lg h-[1050px] overflow-y-auto">
+              {/* Header (sticky if desired) */}
+              <div className="px-4 py-5 sm:px-6 border-b border-gray-200 sticky top-0 bg-white z-10">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg leading-6 font-medium text-gray-900">My Services</h3>
                   <div className="flex rounded-md shadow-sm">

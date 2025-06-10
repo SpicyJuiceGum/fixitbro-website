@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { CalendarDays, Wrench, User, FileText } from 'lucide-react';
+import { Transaction } from '@/types';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { collection, query, where, getDocs, getDoc, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import LoadingPage from '@/components/ui/LoadingPage';
+import { LayoutDashboard, Clock, CheckCircle, XCircle, RefreshCw, Users, Wrench, CalendarDays, DollarSign } from 'lucide-react';
 import { WorkerStatus } from '@/types/worker';
-import { LayoutDashboard, Users, Clock, CheckCircle, XCircle, RefreshCw, CreditCard, DollarSign, TrendingUp, Download, Calendar, Eye, AlertCircle } from 'lucide-react';
 
 interface DashboardStats {
   totalUsers: number;
@@ -23,17 +23,7 @@ interface DashboardStats {
   refundedPayments: number;
 }
 
-interface Transaction {
-  id: string;
-  amount: number;
-  status: 'success' | 'failed' | 'refunded' | 'pending';
-  type: 'booking' | 'withdrawal' | 'refund' | 'payout';
-  date: string;
-  description: string;
-  userId: string;
-  userName: string;
-  platformFee: number;
-}
+// Transaction interface is now imported from types file
 
 interface PendingWorker {
   id: string;
@@ -67,16 +57,10 @@ export const AdminDashboard: React.FC = () => {
   const [pendingWorkers, setPendingWorkers] = useState<PendingWorker[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWorkerIds, setSelectedWorkerIds] = useState<string[]>([]);
-  const [activeSection, setActiveSection] = useState<'dashboard' | 'workers' | 'reports' | 'payments'>('dashboard');
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [dateRange, setDateRange] = useState<{ start: Date | null; end: Date | null }>({ 
-    start: new Date(new Date().setDate(1)), // Start of current month
-    end: new Date() // Today
-  });
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
+  const [activeSection, setActiveSection] = useState<'dashboard' | 'workers' | 'reports'>('dashboard');
   const [activeTab, setActiveTab] = useState<'workers' | 'clients'>('workers');
-const [allUsers, setAllUsers] = useState<Array<{
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [allUsers, setAllUsers] = useState<Array<{
     id: string;
     firstName: string;
     lastName: string;
@@ -86,6 +70,10 @@ const [allUsers, setAllUsers] = useState<Array<{
     lastActive?: Date;
     phoneNumber?: string;
   }>>([]);
+  const [dateRange, setDateRange] = useState({
+    start: new Date(),
+    end: new Date()
+  });
 
   // Filter users based on role
   const workers = allUsers.filter(user => user.role === 'worker');
@@ -158,53 +146,6 @@ const [allUsers, setAllUsers] = useState<Array<{
 
     fetchAllUsers();
   }, []);
-
-  // Filter transactions based on status
-  useEffect(() => {
-    if (!statusFilter) {
-      setFilteredTransactions(transactions);
-    } else {
-      setFilteredTransactions(transactions.filter(tx => tx.status === statusFilter));
-    }
-  }, [transactions, statusFilter]);
-
-  // Export transactions to CSV
-  const exportToCSV = () => {
-    const headers = ['ID', 'Date', 'User', 'Amount', 'Fee', 'Status', 'Type'];
-    const csvContent = [
-      headers.join(','),
-      ...filteredTransactions.map(tx => [
-        tx.id,
-        new Date(tx.date).toLocaleString(),
-        tx.userName,
-        tx.amount,
-        tx.platformFee || 0,
-        tx.status,
-        tx.type
-      ].map(field => `"${field}"`).join(','))
-    ].join('\n');
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `transactions_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  // View transaction details
-  const viewTransactionDetails = (transaction: Transaction) => {
-    // TODO: Implement transaction details modal
-    console.log('View transaction:', transaction);
-  };
-
-  // Initiate refund
-  const initiateRefund = (transaction: Transaction) => {
-    // TODO: Implement refund flow
-    console.log('Initiate refund for:', transaction);
-  };
 
   // Fetch workers data
   const fetchWorkersData = async () => {
@@ -292,48 +233,42 @@ const [allUsers, setAllUsers] = useState<Array<{
 
       // Fetch transactions for the selected date range
       const transactionsQuery = query(
-        collection(db, 'transactions'),
-        where('date', '>=', Timestamp.fromDate(dateRange.start || new Date(0))),
-        where('date', '<=', Timestamp.fromDate(dateRange.end || new Date()))
+        collection(db, 'payments'),
+        where('createdAt', '>=', Timestamp.fromDate(dateRange.start || new Date(0))),
+        where('createdAt', '<=', Timestamp.fromDate(dateRange.end || new Date()))
       );
       const transactionsSnapshot = await getDocs(transactionsQuery);
       const transactionsList = transactionsSnapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        amount: doc.data().amount,
+        status: doc.data().status === 'paid' ? 'success' : doc.data().status,
+        type: 'booking',
+        date: doc.data().createdAt,
+        description: doc.data().serviceType,
+        userId: doc.data().userId,
+        userName: '', // We'll fetch this later if needed
+        platformFee: doc.data().platformFee
       })) as Transaction[];
       
-      // Calculate payment statistics
-      const successfulPayments = transactionsList.filter(t => t.status === 'success').length;
-      const failedPayments = transactionsList.filter(t => t.status === 'failed').length;
-      const refundedPayments = transactionsList.filter(t => t.status === 'refunded').length;
+      // Calculate total revenue and monthly revenue from successful transactions
       const totalRevenue = transactionsList
         .filter(t => t.status === 'success')
-        .reduce((sum, t) => sum + (t.platformFee || 0), 0);
+        .reduce((sum, t) => sum + t.amount, 0);
       const monthlyRevenue = transactionsList
-        .filter(t => t.status === 'success' && new Date(t.date).getMonth() === new Date().getMonth())
-        .reduce((sum, t) => sum + (t.platformFee || 0), 0);
-        
+        .filter(t => t.status === 'success' && new Date(t.date) >= new Date(new Date().setMonth(new Date().getMonth() - 1)))
+        .reduce((sum, t) => sum + t.amount, 0);
+      
       setTransactions(transactionsList);
-
-      // Fetch completed bookings from Firebase
-      const bookingsQuery = query(
-        collection(db, 'bookings'),
-        where('status', '==', 'completed')
-      );
-      const bookingsSnapshot = await getDocs(bookingsQuery);
-      const totalBookings = bookingsSnapshot.size;
-
-      // Update stats with non-real-time data
       setStats(prev => ({
         ...prev,
         totalUsers,
         activeUsersToday,
-        totalBookings,
-        totalRevenue,
-        monthlyRevenue,
-        successfulPayments,
-        failedPayments,
-        refundedPayments
+        totalBookings: 0, // Will be updated when we fetch bookings
+        pendingRequests: 0, // Will be updated when we fetch workers
+        totalWorkers: 0,    // Will be updated when we fetch workers
+        activeWorkersToday: 0, // Will be updated when we fetch workers
+        totalRevenue: parseFloat(totalRevenue.toFixed(2)), // Total amount of all transactions
+        monthlyRevenue: parseFloat(monthlyRevenue.toFixed(2)),
       }));
 
     } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -445,20 +380,7 @@ const [allUsers, setAllUsers] = useState<Array<{
               </button>
 
 
-              <button
-                onClick={() => setActiveSection('payments')}
-                className={`w-full flex items-center p-3 rounded-lg transition-colors ${
-                  activeSection === 'payments' ? 'bg-yellow-100 text-yellow-700' : 'hover:bg-gray-50 text-gray-700'
-                }`}
-              >
-                <CreditCard className="w-5 h-5" />
-                <span className="ml-3">Payments</span>
-                {(stats.failedPayments > 0 || stats.refundedPayments > 0) && (
-                  <span className="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                    {stats.failedPayments + stats.refundedPayments}
-                  </span>
-                )}
-              </button>
+
             </nav>
           </div>
         </div>
@@ -501,7 +423,7 @@ const [allUsers, setAllUsers] = useState<Array<{
                 <div className="bg-white p-6 rounded-2xl shadow-lg">
                   <div className="flex items-center">
                     <div className="p-3 rounded-full bg-indigo-100 text-indigo-600 mr-4">
-                      <User className="w-6 h-6" />
+                      <Users className="w-6 h-6" />
                     </div>
                     <div>
                       <p className="text-gray-500">Total Clients</p>
@@ -532,6 +454,19 @@ const [allUsers, setAllUsers] = useState<Array<{
                     <div>
                       <p className="text-gray-500">Total Bookings</p>
                       <p className="text-2xl font-bold">{stats.totalBookings.toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Total Revenue Card */}
+                <div className="bg-white p-6 rounded-2xl shadow-lg">
+                  <div className="flex items-center">
+                    <div className="p-3 rounded-full bg-green-100 text-green-600 mr-4">
+                      <DollarSign className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Total Revenue</p>
+                      <p className="text-2xl font-bold">₱{stats.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                     </div>
                   </div>
                 </div>
@@ -646,6 +581,54 @@ const [allUsers, setAllUsers] = useState<Array<{
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Recent Transactions */}
+              <div className="bg-white p-4 sm:p-12 rounded-2xl shadow-lg mb-6 sm:mb-8">
+                <h2 className="text-xl font-semibold mb-4">Recent Transactions</h2>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {transactions.slice(0, 10).map((transaction) => (
+                        <tr key={transaction.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="text-sm text-gray-900">{new Date(transaction.date).toLocaleDateString()}</span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="text-sm text-gray-900">{transaction.description}</span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="text-sm font-medium">
+                              ₱{transaction.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              transaction.status === 'success' ? 'bg-green-100 text-green-800' :
+                              transaction.status === 'failed' ? 'bg-red-100 text-red-800' :
+                              transaction.status === 'refunded' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {transaction.status}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="text-sm text-gray-500">{transaction.type}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </>
@@ -802,259 +785,7 @@ const [allUsers, setAllUsers] = useState<Array<{
             </div>
           )}
 
-          {activeSection === 'payments' && (
-            <div className="space-y-6">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold">Payment Dashboard</h2>
-                  <p className="text-sm text-gray-500 mt-1">Monitor and manage all payment transactions</p>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
-                  <div className="flex gap-2 items-center">
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <input
-                        type="date"
-                        className="border rounded-lg pl-10 pr-3 py-2 text-sm w-full"
-                        value={dateRange.start?.toISOString().split('T')[0] || ''}
-                        onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value ? new Date(e.target.value) : null }))}
-                      />
-                    </div>
-                    <span className="text-gray-500">to</span>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <input
-                        type="date"
-                        className="border rounded-lg pl-10 pr-3 py-2 text-sm w-full"
-                        value={dateRange.end?.toISOString().split('T')[0] || ''}
-                        onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value ? new Date(e.target.value) : null }))}
-                      />
-                    </div>
-                  </div>
-                  <button
-                    onClick={fetchDashboardData}
-                    className="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-white rounded-lg font-medium flex items-center justify-center"
-                  >
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Refresh
-                  </button>
-                </div>
-              </div>
 
-              {/* Stats Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-green-500">
-                  <div className="flex items-center">
-                    <div className="p-3 rounded-full bg-green-50 text-green-600 mr-4">
-                      <DollarSign className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-gray-500 text-sm font-medium">Total Revenue</p>
-                      <p className="text-2xl font-bold text-gray-800">₱{stats.totalRevenue?.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-blue-500">
-                  <div className="flex items-center">
-                    <div className="p-3 rounded-full bg-blue-50 text-blue-600 mr-4">
-                      <TrendingUp className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-gray-500 text-sm font-medium">Monthly Revenue</p>
-                      <p className="text-2xl font-bold text-gray-800">₱{stats.monthlyRevenue?.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-yellow-500">
-                  <div className="flex items-center">
-                    <div className="p-3 rounded-full bg-yellow-50 text-yellow-600 mr-4">
-                      <CheckCircle className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-gray-500 text-sm font-medium">Successful</p>
-                      <p className="text-2xl font-bold text-gray-800">{stats.successfulPayments}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-red-500">
-                  <div className="flex items-center">
-                    <div className="p-3 rounded-full bg-red-50 text-red-600 mr-4">
-                      <AlertCircle className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-gray-500 text-sm font-medium">Requires Attention</p>
-                      <div className="flex items-center">
-                        <span className="text-2xl font-bold text-gray-800">
-                          {stats.failedPayments + stats.refundedPayments}
-                        </span>
-                        {stats.refundedPayments > 0 && (
-                          <span className="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
-                            {stats.refundedPayments} Refunded
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Transaction History */}
-              <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-                <div className="px-6 py-4 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div>
-                    <h3 className="text-xl font-semibold text-gray-900">Transaction History</h3>
-                    <p className="text-sm text-gray-500">All transactions within the selected date range</p>
-                  </div>
-                  <div className="flex flex-wrap gap-3 items-center">
-                    <div className="flex items-center space-x-2 bg-gray-100 p-1 rounded-lg">
-                      {['all', 'success', 'failed', 'refunded', 'pending'].map((filter) => (
-                        <button
-                          key={filter}
-                          onClick={() => setStatusFilter(filter === 'all' ? null : filter as any)}
-                          className={`px-3 py-1 text-sm rounded-md transition-colors ${
-                            statusFilter === (filter === 'all' ? null : filter)
-                              ? 'bg-white shadow-sm text-gray-900 font-medium'
-                              : 'text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                        </button>
-                      ))}
-                    </div>
-                    <button 
-                      className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium flex items-center text-sm"
-                      onClick={exportToCSV}
-                    >
-                      <Download className="w-4 h-4 mr-2" />
-                      Export CSV
-                    </button>
-                  </div>
-                </div>
-                
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date & Time</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Details</th>
-                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Platform Fee</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {filteredTransactions.length === 0 ? (
-                        <tr>
-                          <td colSpan={7} className="px-6 py-8 text-center">
-                            <div className="flex flex-col items-center justify-center text-gray-400">
-                              <FileText className="w-12 h-12 mb-2" />
-                              <p className="text-lg font-medium">No transactions found</p>
-                              <p className="text-sm">Try adjusting your filters or date range</p>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredTransactions.map((tx) => (
-                          <tr key={tx.id} className={`${
-                            tx.status === 'refunded' ? 'bg-yellow-50' : 'hover:bg-gray-50'
-                          }`}>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">
-                                {new Date(tx.date).toLocaleDateString()}
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {new Date(tx.date).toLocaleTimeString()}
-                              </div>
-                            </td>
-                            <td className="px-6 py-4">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium">
-                                  {tx.userName.charAt(0).toUpperCase()}
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm font-medium text-gray-900">{tx.userName}</div>
-                                  <div className="text-xs text-gray-500">ID: {tx.userId.substring(0, 8)}...</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right">
-                              <div className="text-sm font-medium text-gray-900">
-                                ₱{tx.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </div>
-                              {tx.status === 'refunded' && (
-                                <div className="text-xs text-yellow-600 mt-1">
-                                  Refunded: ₱{tx.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right">
-                              <div className="text-sm text-gray-900">
-                                ₱{tx.platformFee?.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {tx.platformFee ? `${((tx.platformFee / tx.amount) * 100).toFixed(1)}%` : '0%'}
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                  tx.status === 'success' ? 'bg-green-100 text-green-800' :
-                                  tx.status === 'failed' ? 'bg-red-100 text-red-800' :
-                                  tx.status === 'refunded' ? 'bg-yellow-100 text-yellow-800' :
-                                  'bg-gray-100 text-gray-800'
-                                }`}>
-                                  {tx.status === 'success' && <CheckCircle className="w-3 h-3 mr-1" />}
-                                  {tx.status === 'failed' && <XCircle className="w-3 h-3 mr-1" />}
-                                  {tx.status === 'refunded' && <RefreshCw className="w-3 h-3 mr-1" />}
-                                  {tx.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}
-                                  {tx.status.charAt(0).toUpperCase() + tx.status.slice(1)}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                tx.type === 'booking' ? 'bg-blue-100 text-blue-800' :
-                                tx.type === 'withdrawal' ? 'bg-purple-100 text-purple-800' :
-                                tx.type === 'refund' ? 'bg-amber-100 text-amber-800' :
-                                'bg-gray-100 text-gray-800'
-                              }`}>
-                                {tx.type.charAt(0).toUpperCase() + tx.type.slice(1)}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <div className="flex items-center space-x-2">
-                                <button 
-                                  className="text-indigo-600 hover:text-indigo-900"
-                                  onClick={() => viewTransactionDetails(tx)}
-                                  title="View details"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
-                                {tx.status === 'success' && tx.type !== 'refund' && (
-                                  <button 
-                                    className="text-yellow-600 hover:text-yellow-900"
-                                    onClick={() => initiateRefund(tx)}
-                                    title="Initiate refund"
-                                  >
-                                    <RefreshCw className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
       <Footer />
