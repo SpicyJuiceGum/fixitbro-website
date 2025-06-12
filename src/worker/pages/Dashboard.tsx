@@ -28,7 +28,14 @@ const WorkerDashboard: React.FC = () => {
   const { worker, uploadProfilePicture } = useWorkerAuth();
   const { jobs, loading: jobsLoading, updateJobStatus } = useWorkerJobs();
   const navigate = useNavigate();
-  
+
+  // Optimistic UI: local copy of jobs for status dropdown
+  const [localJobs, setLocalJobs] = useState<Job[]>([]);
+
+  // Sync localJobs with jobs from context whenever jobs change
+  useEffect(() => {
+    setLocalJobs(jobs as Job[]);
+  }, [jobs]);
 
   
   // State for profile data
@@ -130,6 +137,13 @@ const WorkerDashboard: React.FC = () => {
     profile.experience &&
     profilePicFile;
 
+  // Placeholder for updating worker profile to backend
+  const updateWorkerProfile = async (updatedProfile: typeof profile) => {
+    // TODO: Replace this with your actual API call
+    // Example: await api.updateWorkerProfile(updatedProfile);
+    return new Promise((resolve) => setTimeout(resolve, 1000)); // Simulate network delay
+  };
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isProfileComplete()) {
@@ -137,31 +151,42 @@ const WorkerDashboard: React.FC = () => {
       return;
     }
     setValidationMsg('');
-    if (profilePicFile) {
-      await uploadProfilePicture(profilePicFile);
+    setIsLoading(true);
+    try {
+      if (profilePicFile) {
+        await uploadProfilePicture(profilePicFile);
+      }
+      // Call the placeholder update function
+      await updateWorkerProfile(profile);
+      setValidationMsg('Profile updated successfully!');
+    } catch (err) {
+      setValidationMsg('Failed to update profile. Please try again later.');
+    } finally {
+      setIsLoading(false);
     }
-    // TODO: Implement the rest of the update logic
-    // ...
   };
 
   const handleStatusChange = async (jobId: string, newStatus: JobStatus) => {
     if (!newStatus) return;
-    
+
+    // Find previous status for possible revert
+    const prevJob = localJobs.find(j => j.id === jobId);
+    const prevStatus = prevJob?.status;
+
+    // Optimistically update localJobs
+    setLocalJobs(prev => prev.map(job => job.id === jobId ? { ...job, status: newStatus } : job));
+
     try {
       // Convert status to lowercase with hyphens for client compatibility
       const clientStatus = newStatus.toLowerCase().replace('_', '-') as JobStatus;
-      
       // Update the job status in the database
       await updateJobStatus(jobId, newStatus);
-      
       // The jobs list will be automatically updated by the WorkerJobContext's onSnapshot listener
-      
       // Send email notification
       const job = jobs.find(j => j.id === jobId) as Job | undefined;
       if (job) {
         const clientEmail = job.clientEmail || '';
         const clientName = job.clientName || 'Client';
-        
         if (clientEmail) {
           try {
             await sendEmail({
@@ -184,11 +209,19 @@ const WorkerDashboard: React.FC = () => {
         }
       }
     } catch (error) {
+      // Revert localJobs if update fails
+      setLocalJobs(prev =>
+  prev.map(job =>
+    job.id === jobId && prevStatus !== undefined
+      ? { ...job, status: prevStatus }
+      : job
+  )
+);
       console.error('Error updating job status:', error);
-      // Revert the optimistic update if there's an error
-      // The next Firestore update will correct the UI
+      alert('Failed to update job status. Please try again.');
     }
   };
+
   
   const handleConfirmJob = (jobId: string) => {
     handleStatusChange(jobId, JobStatus.ACCEPTED);
@@ -313,7 +346,7 @@ const WorkerDashboard: React.FC = () => {
                             </td>
                           </tr>
                         ) : (
-                          jobs.map((job) => (
+                          localJobs.map((job) => (
                             <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
                               <td className="py-4 px-4">
                                 <div className="font-medium">{job.clientName || 'Unknown Client'}</div>

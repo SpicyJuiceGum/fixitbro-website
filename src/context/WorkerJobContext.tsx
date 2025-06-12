@@ -47,15 +47,12 @@ export const WorkerJobProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const updateJobStatus = async (jobId: string, status: JobStatus) => {
     try {
       const jobRef = doc(db, 'serviceRequests', jobId);
-      // Convert status to lowercase and replace underscores with hyphens to match client dashboard expectations
-      const normalizedStatus = status.toLowerCase().replace('_', '-') as JobStatus;
-      
       await updateDoc(jobRef, {
-        status: normalizedStatus,
+        status, // Save as JobStatus enum value
         updatedAt: new Date().toISOString()
       });
       
-      console.log(`Job ${jobId} status updated to '${normalizedStatus}'`);
+      console.log(`Job ${jobId} status updated to '${status}'`);
     } catch (error) {
       console.error('Error updating job status:', error);
       throw error;

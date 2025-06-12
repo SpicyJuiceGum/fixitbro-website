@@ -250,6 +250,18 @@ export const AdminDashboard: React.FC = () => {
         platformFee: doc.data().platformFee
       })) as Transaction[];
       
+      // Fetch total bookings
+      const bookingsSnapshot = await getDocs(collection(db, 'bookings'));
+      const totalBookings = bookingsSnapshot.size;
+
+      // Fetch active workers today
+      const activeWorkersQuery = query(
+        collection(db, 'workers'),
+        where('lastActive', '>=', todayTimestamp)
+      );
+      const activeWorkersSnapshot = await getDocs(activeWorkersQuery);
+      const activeWorkersToday = activeWorkersSnapshot.size;
+
       // Calculate total revenue and monthly revenue from successful transactions
       const totalRevenue = transactionsList
         .filter(t => t.status === 'success')
@@ -257,17 +269,17 @@ export const AdminDashboard: React.FC = () => {
       const monthlyRevenue = transactionsList
         .filter(t => t.status === 'success' && new Date(t.date) >= new Date(new Date().setMonth(new Date().getMonth() - 1)))
         .reduce((sum, t) => sum + t.amount, 0);
-      
+
       setTransactions(transactionsList);
       setStats(prev => ({
         ...prev,
         totalUsers,
         activeUsersToday,
-        totalBookings: 0, // Will be updated when we fetch bookings
-        pendingRequests: 0, // Will be updated when we fetch workers
-        totalWorkers: 0,    // Will be updated when we fetch workers
-        activeWorkersToday: 0, // Will be updated when we fetch workers
-        totalRevenue: parseFloat(totalRevenue.toFixed(2)), // Total amount of all transactions
+        totalBookings,
+        pendingRequests: prev.pendingRequests, // Will be updated by fetchWorkersData
+        totalWorkers: prev.totalWorkers,       // Will be updated by fetchWorkersData
+        activeWorkersToday,
+        totalRevenue: parseFloat(totalRevenue.toFixed(2)),
         monthlyRevenue: parseFloat(monthlyRevenue.toFixed(2)),
       }));
 
