@@ -3,7 +3,7 @@ import { Transaction } from '@/types';
 import { useToast } from '@/components/ui/use-toast';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
-import { collection, query, where, getDocs, getDoc, Timestamp, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, getDoc, Timestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import LoadingPage from '@/components/ui/LoadingPage';
 import { LayoutDashboard, Clock, CheckCircle, XCircle, RefreshCw, Users, Wrench, CalendarDays, DollarSign } from 'lucide-react';
@@ -60,6 +60,11 @@ export const AdminDashboard: React.FC = () => {
   const [activeSection, setActiveSection] = useState<'dashboard' | 'workers' | 'reports'>('dashboard');
   const [activeTab, setActiveTab] = useState<'workers' | 'clients'>('workers');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [dateRange, setDateRange] = useState({
+    start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Default to last 30 days
+    end: new Date()
+  });
+
   const [allUsers, setAllUsers] = useState<Array<{
     id: string;
     firstName: string;
@@ -70,11 +75,6 @@ export const AdminDashboard: React.FC = () => {
     lastActive?: Date;
     phoneNumber?: string;
   }>>([]);
-  const [dateRange, setDateRange] = useState({
-    start: new Date(),
-    end: new Date()
-  });
-
   // Filter users based on role
   const workers = allUsers.filter(user => user.role === 'worker');
   const clients = allUsers.filter(user => user.role === 'client');
@@ -191,10 +191,42 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  // Function to initialize bookings collection with sample data
+  const initializeBookingsCollection = async () => {
+    try {
+      // Check if bookings collection exists by trying to read from it
+      const bookingsRef = collection(db, 'bookings');
+      const snapshot = await getDocs(bookingsRef);
+      
+      // If no bookings exist, create a sample one
+      if (snapshot.empty) {
+        console.log('Initializing bookings collection with sample data...');
+        const sampleBooking = {
+          userId: 'sample-user-id',
+          workerId: 'sample-worker-id',
+          serviceType: 'Plumbing',
+          status: 'completed',
+          amount: 1500.00,
+          address: '123 Sample St, Sample City',
+          scheduledDate: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        
+        // Add the sample booking
+        await addDoc(bookingsRef, sampleBooking);
+        console.log('Sample booking created successfully');
+      }
+    } catch (error) {
+      console.error('Error initializing bookings collection:', error);
+    }
+  };
+
   // Initial data fetch
   useEffect(() => {
     const loadData = async () => {
       await Promise.all([
+        initializeBookingsCollection(),
         fetchDashboardData(),
         fetchWorkersData()
       ]);
@@ -250,9 +282,20 @@ export const AdminDashboard: React.FC = () => {
         platformFee: doc.data().platformFee
       })) as Transaction[];
       
-      // Fetch total bookings
-      const bookingsSnapshot = await getDocs(collection(db, 'bookings'));
-      const totalBookings = bookingsSnapshot.size;
+      // Fetch total service requests (bookings)
+      let totalBookings = 0;
+      try {
+        const serviceRequestsSnapshot = await getDocs(collection(db, 'serviceRequests'));
+        totalBookings = serviceRequestsSnapshot.size;
+        console.log('Total service requests (bookings) fetched:', totalBookings);
+      } catch (error) {
+        console.error('Error fetching service requests (bookings):', error);
+        toast({
+          title: "Warning",
+          description: "Could not load service requests count",
+          variant: "destructive",
+        });
+      }
 
       // Fetch active workers today
       const activeWorkersQuery = query(
