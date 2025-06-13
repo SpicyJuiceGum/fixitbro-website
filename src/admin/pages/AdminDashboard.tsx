@@ -263,13 +263,13 @@ export const AdminDashboard: React.FC = () => {
         .filter(doc => doc.data().role !== 'admin')
         .length;
 
-      // Fetch transactions for the selected date range
-      const transactionsQuery = query(
-        collection(db, 'payments'),
-        where('createdAt', '>=', Timestamp.fromDate(dateRange.start || new Date(0))),
-        where('createdAt', '<=', Timestamp.fromDate(dateRange.end || new Date()))
+      // Fetch transactions (revenue) from the 'transactions' collection
+      const transactionsRef = collection(db, 'transactions');
+      const paidTransactionsQuery = query(
+        transactionsRef,
+        where('status', '==', 'success')
       );
-      const transactionsSnapshot = await getDocs(transactionsQuery);
+      const transactionsSnapshot = await getDocs(paidTransactionsQuery);
       const transactionsList = transactionsSnapshot.docs.map(doc => ({
         id: doc.id,
         amount: doc.data().amount,

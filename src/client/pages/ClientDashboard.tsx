@@ -808,7 +808,7 @@ const ClientDashboard: React.FC = () => {
                           </div>
                         </div>
                         <div className="mt-4 sm:mt-0 sm:ml-4 flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
-                          {service.status === 'completed' && service.rating === 0 ? (
+                          {service.status === 'completed' && !service.rating ? (
                             <button
                               onClick={() => {
                                 setCurrentService(service);

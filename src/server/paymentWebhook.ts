@@ -76,6 +76,32 @@ export const handlePaymentWebhook = async (request: any) => { // eslint-disable-
         webhookData: payload,
         xenditStatus: status
       });
+
+      // Update corresponding transaction document
+      const transactionsRef = collection(db, 'transactions');
+      const txQuery = query(transactionsRef, where('externalID', '==', externalID));
+      const txDocs = await getDocs(txQuery);
+      if (!txDocs.empty) {
+        // update existing
+        const txDoc = txDocs.docs[0];
+        await updateDoc(doc(db, 'transactions', txDoc.id), {
+          status: newStatus,
+          updatedAt: new Date().toISOString(),
+        });
+      } else {
+        // create fallback transaction (shouldn't normally happen)
+        await addDoc(transactionsRef, {
+          paymentId: payment.id,
+          externalID,
+          bookingId: payment.bookingId || null,
+          userId: payment.userId || null,
+          amount: payload.data.amount,
+          serviceType: payment.serviceType || '',
+          status: newStatus,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
       
       console.log(`Payment ${payment.id} status updated to ${newStatus}`);
       

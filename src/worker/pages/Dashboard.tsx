@@ -59,24 +59,24 @@ const WorkerDashboard: React.FC = () => {
   const [activeSection, setActiveSection] = useState<'dashboard' | 'account'>('dashboard');
   const [totalEarnings, setTotalEarnings] = useState(0);
   
-  // Fetch worker's total earnings from workerEarnings collection
+  // Fetch worker's total earnings from transactions collection
   const fetchTotalEarnings = async (workerId: string) => {
     try {
-      const earningsRef = collection(db, 'workerEarnings');
+      const transactionsRef = collection(db, 'transactions');
       const q = query(
-        earningsRef,
+        transactionsRef,
         where('workerId', '==', workerId),
         where('status', '==', 'paid')
       );
-      
+
       const querySnapshot = await getDocs(q);
       let total = 0;
-      
+
       querySnapshot.forEach((doc) => {
-        const earning = doc.data();
-        total += earning.amount || 0; // Assuming the field is called 'amount' in the new collection
+        const tx = doc.data();
+        total += tx.serviceFee || 0; // Sum up the worker's share (serviceFee)
       });
-      
+
       setTotalEarnings(total);
     } catch (error) {
       console.error('Error fetching earnings:', error);

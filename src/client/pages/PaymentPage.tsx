@@ -112,6 +112,21 @@ export const PaymentPage: React.FC = () => {
         externalID: externalID
       });
 
+      // Create a transaction ledger entry as well
+      await addDoc(collection(db, 'transactions'), {
+        paymentId: paymentRef.id,
+        externalID,
+        bookingId: bookingData.id,
+        userId: user.uid,
+        amount: totalAmount,
+        serviceFee,
+        platformFee,
+        serviceType,
+        status: 'pending',
+        paymentMethod,
+        createdAt: new Date().toISOString(),
+      });
+
       // Create Xendit payment
       const paymentRequest = {
         externalID: externalID,
