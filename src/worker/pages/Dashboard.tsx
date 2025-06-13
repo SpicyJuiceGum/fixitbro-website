@@ -8,7 +8,9 @@ import { format } from 'date-fns';
 import { sendEmail } from '../../services/emailService';
 import { Job, JobStatus } from '@/types/job';
 import { WorkerStatus } from '@/types/worker';
-import { LayoutDashboard, User } from 'lucide-react';
+import { LayoutDashboard, User, DollarSign } from 'lucide-react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '@/server/firebase';
 
 const getStatusStyle = (status: string) => {
   const statusMap: Record<string, { bg: string; text: string }> = {
@@ -55,7 +57,32 @@ const WorkerDashboard: React.FC = () => {
   const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null);
   const [validationMsg, setValidationMsg] = useState('');
   const [activeSection, setActiveSection] = useState<'dashboard' | 'account'>('dashboard');
+  const [totalEarnings, setTotalEarnings] = useState(0);
   
+  // Fetch worker's total earnings from workerEarnings collection
+  const fetchTotalEarnings = async (workerId: string) => {
+    try {
+      const earningsRef = collection(db, 'workerEarnings');
+      const q = query(
+        earningsRef,
+        where('workerId', '==', workerId),
+        where('status', '==', 'paid')
+      );
+      
+      const querySnapshot = await getDocs(q);
+      let total = 0;
+      
+      querySnapshot.forEach((doc) => {
+        const earning = doc.data();
+        total += earning.amount || 0; // Assuming the field is called 'amount' in the new collection
+      });
+      
+      setTotalEarnings(total);
+    } catch (error) {
+      console.error('Error fetching earnings:', error);
+    }
+  };
+
   // Fetch worker data and jobs when component mounts or worker changes
   useEffect(() => {
     const fetchData = async () => {
@@ -65,6 +92,9 @@ const WorkerDashboard: React.FC = () => {
         
         // Fetch worker profile data
         if (worker) {
+          // Fetch worker's total earnings
+          await fetchTotalEarnings(worker.id);
+          
           setProfile({
             firstName: worker.firstName || '',
             lastName: worker.lastName || '',
@@ -278,11 +308,15 @@ const WorkerDashboard: React.FC = () => {
                   <h2 className="text-2xl font-bold mb-4">Financial Summary</h2>
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div className="bg-yellow-50 rounded-xl p-4">
-                      <h3 className="text-sm text-gray-600 mb-1">Total Earnings</h3>
-                      <p className="text-2xl font-bold text-gray-900">₱{(jobs as Job[])
-                        .filter(job => job.status === JobStatus.COMPLETED)
-                        .reduce((total, job) => total + (job.price || 0), 0)
-                        .toFixed(2)}</p>
+                      <div className="flex items-center">
+                        <div className="p-2 rounded-full bg-yellow-100 text-yellow-600 mr-3">
+                          <DollarSign className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm text-gray-600 mb-1">Total Earnings</h3>
+                          <p className="text-2xl font-bold text-gray-900">₱{totalEarnings.toFixed(2)}</p>
+                        </div>
+                      </div>
                     </div>
                     <div className="bg-blue-50 rounded-xl p-4">
                       <h3 className="text-sm text-gray-600 mb-1">Pending Payments</h3>

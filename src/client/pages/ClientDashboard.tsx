@@ -83,6 +83,21 @@ const getStatusBadgeClass = (status: ServiceStatus) => {
 };
 
 const ClientDashboard: React.FC = () => {
+  // Helper to unify status formatting between worker (enum) and client (kebab-case)
+  const normalizeStatus = (statusRaw: string | undefined): ServiceStatus => {
+    if (!statusRaw) return 'pending';
+    const map: Record<string, ServiceStatus> = {
+      PENDING: 'pending',
+      ACCEPTED: 'accepted',
+      IN_PROGRESS: 'in-progress',
+      COMPLETED: 'completed',
+      CANCELLED: 'cancelled',
+      REJECTED: 'cancelled',
+    };
+    // If the raw status already matches expected formatting, just return it.
+    return map[statusRaw] ?? (statusRaw as ServiceStatus);
+  };
+
   // Hooks
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
@@ -295,7 +310,7 @@ const ClientDashboard: React.FC = () => {
                 ...data,
                 workerName,
                 workerPhoneNumber,
-                status: data.status || 'pending',
+                status: normalizeStatus(data.status),
                 paymentStatus: data.paymentStatus || 'pending',
                 createdAt: data.createdAt?.toDate?.()?.toISOString() || new Date().toISOString(),
                 updatedAt: data.updatedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
@@ -367,7 +382,7 @@ const ClientDashboard: React.FC = () => {
             ...data,
             workerName,
             workerPhoneNumber,
-            status: data.status || 'pending',
+            status: normalizeStatus(data.status),
             paymentStatus: data.paymentStatus || 'pending',
             createdAt: data.createdAt?.toDate?.()?.toISOString() || new Date().toISOString(),
             updatedAt: data.updatedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
@@ -615,7 +630,7 @@ const ClientDashboard: React.FC = () => {
         </div>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div className="bg-white overflow-hidden shadow rounded-lg">
             <div className="px-4 py-5 sm:p-6">
               <div className="flex items-center">
@@ -645,24 +660,6 @@ const ClientDashboard: React.FC = () => {
                   <dd className="flex items-baseline">
                     <div className="text-2xl font-semibold text-gray-900">
                       {services.filter(s => s.status === 'completed').length}
-                    </div>
-                  </dd>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white overflow-hidden shadow rounded-lg">
-            <div className="px-4 py-5 sm:p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0 bg-purple-100 rounded-md p-3">
-                  <CreditCard className="h-6 w-6 text-purple-600" />
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dt className="text-sm font-medium text-gray-500 truncate">Total Spent</dt>
-                  <dd className="flex items-baseline">
-                    <div className="text-2xl font-semibold text-gray-900">
-                      ₱{financialSummary.totalSpent.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </dd>
                 </div>
