@@ -318,9 +318,9 @@ const WorkerDashboard: React.FC = () => {
                 </div>
 
                 {/* Job List Box */}
-                <div className="bg-white rounded-[2.5rem] shadow-2xl p-4">
-                  <h3 className="font-semibold text-xl mb-2">Job List</h3>
-                  <div className="overflow-x-auto h-[calc(100vh-12rem)]">
+                <div className="bg-white rounded-[2.5rem] shadow-2xl p-4 flex flex-col" style={{ maxHeight: 'calc(100vh - -45px)' }}>
+                  <h3 className="font-semibold text-xl mb-4">Job List</h3>
+                  <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 40px)' }}>
                     <table className="min-w-full text-left">
                       <thead className="sticky top-0 bg-white">
                         <tr className="border-b">
@@ -329,7 +329,6 @@ const WorkerDashboard: React.FC = () => {
                           <th className="py-3 px-4">Date & Time</th>
                           <th className="py-3 px-4">Status</th>
                           <th className="py-3 px-4">Contact</th>
-                          <th className="py-3 px-4">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -396,10 +395,12 @@ const WorkerDashboard: React.FC = () => {
                                 </div>
                               </td>
                               <td className="py-4 px-4">
-                                <div className="whitespace-nowrap">{job.clientPhone || 'N/A'}</div>
-                                <div className="text-sm text-gray-500">
-                                  {job.emergencyContact || ''}
-                                </div>
+                                <div className="whitespace-nowrap">{job.clientPhone || ''}</div>
+                                {job.emergencyContact && (
+                                  <div className="text-sm text-gray-500">
+                                    {job.emergencyContact}
+                                  </div>
+                                )}
                                 {job.status === JobStatus.PENDING && (
                                   <div className="mt-2 flex space-x-2">
                                     <button
@@ -416,23 +417,6 @@ const WorkerDashboard: React.FC = () => {
                                     </button>
                                   </div>
                                 )}
-                              </td>
-                              <td className="py-4 px-4">
-                                <div className="relative group">
-                                  <button className="text-gray-400 hover:text-gray-600">
-                                    ⋮
-                                  </button>
-                                  <div className="hidden group-hover:block absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg z-10">
-                                    <div className="py-1">
-                                      <button
-                                        onClick={() => updateJobStatus(job.id, JobStatus.CANCELLED)}
-                                        className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                                      >
-                                        Cancel Job
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
                               </td>
                             </tr>
                           ))
