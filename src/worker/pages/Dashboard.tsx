@@ -8,6 +8,14 @@ import { format } from 'date-fns';
 import { sendEmail } from '../../services/emailService';
 import { Job, JobStatus } from '@/types/job';
 import { WorkerStatus } from '@/types/worker';
+
+interface Transaction {
+  id: string;
+  serviceType?: string;
+  serviceFee?: number;
+  paidAt?: string | Date;
+  status?: string;
+}
 import { LayoutDashboard, User, DollarSign } from 'lucide-react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/server/firebase';
@@ -58,10 +66,13 @@ const WorkerDashboard: React.FC = () => {
   const [validationMsg, setValidationMsg] = useState('');
   const [activeSection, setActiveSection] = useState<'dashboard' | 'account'>('dashboard');
   const [totalEarnings, setTotalEarnings] = useState(0);
+  const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
+  const [isLoadingEarnings, setIsLoadingEarnings] = useState(true);
   
-  // Fetch worker's total earnings from transactions collection
-  const fetchTotalEarnings = async (workerId: string) => {
+  // Fetch worker's earnings and recent transactions from transactions collection
+  const fetchEarnings = async (workerId: string) => {
     try {
+      setIsLoadingEarnings(true);
       const transactionsRef = collection(db, 'transactions');
       const q = query(
         transactionsRef,
@@ -71,15 +82,25 @@ const WorkerDashboard: React.FC = () => {
 
       const querySnapshot = await getDocs(q);
       let total = 0;
+      const transactions: Transaction[] = [];
 
       querySnapshot.forEach((doc) => {
-        const tx = doc.data();
-        total += tx.serviceFee || 0; // Sum up the worker's share (serviceFee)
+        const tx = { id: doc.id, ...doc.data() } as Transaction;
+        total += tx.serviceFee || 0;
+        transactions.push(tx);
       });
 
+      // Sort transactions by date (newest first)
+      transactions.sort((a, b) => 
+        new Date(b.paidAt || 0).getTime() - new Date(a.paidAt || 0).getTime()
+      );
+
       setTotalEarnings(total);
+      setRecentTransactions(transactions.slice(0, 6)); // Get 6 most recent transactions
     } catch (error) {
       console.error('Error fetching earnings:', error);
+    } finally {
+      setIsLoadingEarnings(false);
     }
   };
 
@@ -92,8 +113,8 @@ const WorkerDashboard: React.FC = () => {
         
         // Fetch worker profile data
         if (worker) {
-          // Fetch worker's total earnings
-          await fetchTotalEarnings(worker.id);
+          // Fetch worker's earnings and recent transactions
+          await fetchEarnings(worker.id);
           
           setProfile({
             firstName: worker.firstName || '',
@@ -329,24 +350,40 @@ const WorkerDashboard: React.FC = () => {
                   <div className="mb-4">
                     <h3 className="font-semibold text-lg mb-2">Recent Earnings</h3>
                     <div className="space-y-2 h-[calc(100vh-12rem)] overflow-y-auto">
-                      {(jobs as Job[])
-                        .filter(job => job.status === JobStatus.COMPLETED)
-                        .sort((a, b) => new Date(b.completedAt || '').getTime() - new Date(a.completedAt || '').getTime())
-                        .slice(0, 6)
-                        .map((job) => (
-                          <div key={job.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                      {isLoadingEarnings ? (
+                        // Loading skeleton
+                        Array.from({ length: 3 }).map((_, i) => (
+                          <div key={i} className="animate-pulse flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                            <div className="space-y-2">
+                              <div className="h-4 bg-gray-200 rounded w-24"></div>
+                              <div className="h-3 bg-gray-100 rounded w-20"></div>
+                            </div>
+                            <div className="text-right">
+                              <div className="h-4 bg-gray-200 rounded w-16 ml-auto mb-1"></div>
+                              <div className="h-3 bg-gray-100 rounded w-12 ml-auto"></div>
+                            </div>
+                          </div>
+                        ))
+                      ) : recentTransactions.length > 0 ? (
+                        recentTransactions.map((tx) => (
+                          <div key={tx.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                             <div>
-                              <p className="font-medium">{job.serviceType || 'Service'}</p>
+                              <p className="font-medium">{tx.serviceType || 'Service'}</p>
                               <p className="text-sm text-gray-500">
-                                {job.completedAt ? format(new Date(job.completedAt), 'MMM d, yyyy') : 'N/A'}
+                                {tx.paidAt ? format(new Date(tx.paidAt), 'MMM d, yyyy') : 'N/A'}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="font-medium">₱{job.price?.toFixed(2) || '0.00'}</p>
-                              <p className="text-sm text-green-600">Completed</p>
+                              <p className="font-medium">₱{tx.serviceFee?.toFixed(2) || '0.00'}</p>
+                              <p className="text-sm text-green-600">Paid</p>
                             </div>
                           </div>
-                        ))}
+                        ))
+                      ) : (
+                        <div className="text-center py-4 text-gray-500">
+                          No recent transactions found
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
