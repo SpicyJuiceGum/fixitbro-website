@@ -87,12 +87,14 @@ const ClientDashboard: React.FC = () => {
   const normalizeStatus = (statusRaw: string | undefined): ServiceStatus => {
     if (!statusRaw) return 'pending';
     const map: Record<string, ServiceStatus> = {
-      PENDING: 'pending',
-      ACCEPTED: 'accepted',
-      IN_PROGRESS: 'in-progress',
-      COMPLETED: 'completed',
-      CANCELLED: 'cancelled',
-      REJECTED: 'cancelled',
+      'PENDING': 'pending',
+      'ACCEPTED': 'accepted',
+      'IN_PROGRESS': 'in-progress',
+      'COMPLETED': 'completed',
+      'CANCELLED': 'cancelled',
+      'REJECTED': 'cancelled',
+      'confirmed': 'in-progress', // Map 'confirmed' to 'in-progress' for client view
+      'CONFIRMED': 'in-progress', // Also handle uppercase version
     };
     // If the raw status already matches expected formatting, just return it.
     return map[statusRaw] ?? (statusRaw as ServiceStatus);
@@ -251,28 +253,27 @@ const ClientDashboard: React.FC = () => {
     return () => unsubscribe();
   }, [user, toast]);
   
-  // Update filtered services whenever services or activeTab changes
+  // Filter services based on active tab
   useEffect(() => {
-    if (services.length === 0) return;
-    
-    // Filter services based on active tab
+    if (!services.length) return;
+
+    const now = new Date();
     const filtered = services.filter(service => {
-      if (activeTab === 'upcoming') {
-        return ['pending', 'accepted', 'in-progress'].includes(service.status);
-      } else {
-        return service.status === 'completed';
+      const serviceDate = new Date(service.scheduledDate);
+      
+      switch (activeTab) {
+        case 'upcoming':
+          return service.status === 'pending' || service.status === 'accepted' || service.status === 'in-progress';
+        case 'accepted':
+          return service.status === 'in-progress';
+        case 'history':
+          return service.status === 'completed' || service.status === 'cancelled';
+        default:
+          return true;
       }
     });
-    
-    // Sort by scheduled date and time in descending order (newest first)
-    const sorted = [...filtered].sort((a, b) => {
-      // Combine date and time for accurate comparison
-      const dateA = new Date(`${a.scheduledDate}T${a.scheduledTime}`).getTime();
-      const dateB = new Date(`${b.scheduledDate}T${b.scheduledTime}`).getTime();
-      return dateB - dateA; // Newest first
-    });
-    
-    setClientFilteredServices(sorted);
+
+    setClientFilteredServices(filtered);
   }, [services, activeTab]);
   
   // Set up real-time listener for services

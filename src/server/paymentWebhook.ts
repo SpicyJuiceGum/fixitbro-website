@@ -118,9 +118,9 @@ export const handlePaymentWebhook = async (request: any) => { // eslint-disable-
         
         const serviceRequest = serviceRequestDoc.data();
         
-        // Update the service request status
+        // Update the service request status for client view
         await updateDoc(serviceRequestRef, {
-          status: 'confirmed',
+          status: 'in-progress',
           paymentStatus: 'paid',
           updatedAt: new Date().toISOString(),
         });
@@ -141,7 +141,7 @@ export const handlePaymentWebhook = async (request: any) => { // eslint-disable-
             description: `Service request for ${serviceRequest.serviceType}`,
             address: serviceRequest.address,
             scheduledDate: serviceRequest.scheduledDate,
-            status: 'PENDING',
+            status: 'CONFIRMED',
             clientName: serviceRequest.clientName || 'Client',
             clientPhone: serviceRequest.emergencyContact || '',
             clientEmail: serviceRequest.clientEmail || '',
@@ -154,7 +154,7 @@ export const handlePaymentWebhook = async (request: any) => { // eslint-disable-
           // Update existing job status if needed
           const jobDoc = jobDocs.docs[0];
           await updateDoc(doc(db, 'jobs', jobDoc.id), {
-            status: 'PENDING',
+            status: 'CONFIRMED',
             updatedAt: new Date().toISOString()
           });
           console.log('Existing job updated for booking:', payment.bookingId);

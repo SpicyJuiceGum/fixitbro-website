@@ -24,9 +24,11 @@ const getStatusStyle = (status: string) => {
   const statusMap: Record<string, { bg: string; text: string }> = {
     'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-700' },
     'ACCEPTED': { bg: 'bg-blue-100', text: 'text-blue-700' },
+    'CONFIRMED': { bg: 'bg-blue-100', text: 'text-blue-700' },
     'IN_PROGRESS': { bg: 'bg-indigo-100', text: 'text-indigo-700' },
     'COMPLETED': { bg: 'bg-green-100', text: 'text-green-700' },
     'CANCELLED': { bg: 'bg-red-100', text: 'text-red-700' },
+    'REJECTED': { bg: 'bg-red-100', text: 'text-red-700' },
   };
   
   return statusMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' };
@@ -416,7 +418,7 @@ const WorkerDashboard: React.FC = () => {
                             </td>
                           </tr>
                         ) : (
-                          localJobs.map((job) => (
+                          jobs.map((job) => (
                             <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
                               <td className="py-4 px-4">
                                 <div className="font-medium">{job.clientName || 'Unknown Client'}</div>
@@ -439,30 +441,34 @@ const WorkerDashboard: React.FC = () => {
                                 </div>
                               </td>
                               <td className="py-4 px-4">
-                                <div className="flex items-center">
-                                  <div className="relative inline-block min-w-[150px] z-10">
-                                    <select
-                                      value={job.status}
-                                      onChange={(e) => handleStatusChange(job.id, e.target.value as JobStatus)}
-                                      className={`${getStatusStyle(job.status).bg} ${getStatusStyle(job.status).text} border-0 py-2 pl-3 pr-8 text-xs font-semibold appearance-none w-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 rounded-md shadow-sm`}
-                                      style={{
-                                        WebkitAppearance: 'none',
-                                        MozAppearance: 'none',
-                                        paddingRight: '2rem',
-                                      }}
-                                    >
-                                      <option value="PENDING">PENDING</option>
-                                      <option value="ACCEPTED">ACCEPTED</option>
-                                      <option value="IN_PROGRESS">IN PROGRESS</option>
-                                      <option value="COMPLETED">COMPLETED</option>
-                                      <option value="CANCELLED">CANCELLED</option>
-                                    </select>
-                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                                      <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
-                                      </svg>
-                                    </div>
+                                <div className="flex flex-col gap-2">
+                                  <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${getStatusStyle(job.status.toUpperCase()).bg} ${getStatusStyle(job.status.toUpperCase()).text}`}>
+                                    {job.status.replace('_', ' ')}
                                   </div>
+                                  {job.status.toUpperCase() === JobStatus.PENDING && (
+                                    <div className="flex gap-2">
+                                      <button
+                                        onClick={() => handleConfirmJob(job.id)}
+                                        className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                                      >
+                                        Accept Job
+                                      </button>
+                                      <button
+                                        onClick={() => handleRejectJob(job.id)}
+                                        className="px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
+                                      >
+                                        Reject
+                                      </button>
+                                    </div>
+                                  )}
+                                  {(job.status.toUpperCase() === JobStatus.ACCEPTED || job.status.toUpperCase() === 'CONFIRMED') && (
+                                    <button
+                                      onClick={() => handleStatusChange(job.id, JobStatus.COMPLETED)}
+                                      className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                                    >
+                                      Mark as Completed
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                               <td className="py-4 px-4">
@@ -470,22 +476,6 @@ const WorkerDashboard: React.FC = () => {
                                 {job.emergencyContact && (
                                   <div className="text-sm text-gray-500">
                                     {job.emergencyContact}
-                                  </div>
-                                )}
-                                {job.status === JobStatus.PENDING && (
-                                  <div className="mt-2 flex space-x-2">
-                                    <button
-                                      onClick={() => handleConfirmJob(job.id)}
-                                      className="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
-                                    >
-                                      Confirm
-                                    </button>
-                                    <button
-                                      onClick={() => handleRejectJob(job.id)}
-                                      className="px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
-                                    >
-                                      Reject
-                                    </button>
                                   </div>
                                 )}
                               </td>
