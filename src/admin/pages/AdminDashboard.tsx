@@ -264,10 +264,10 @@ export const AdminDashboard: React.FC = () => {
         .length;
 
       // Fetch transactions (revenue) from the 'transactions' collection
-      const transactionsRef = collection(db, 'transactions');
+      const transactionsRef = collection(db, 'payments');
       const paidTransactionsQuery = query(
         transactionsRef,
-        where('status', '==', 'success')
+        where('status', '==', 'paid')
       );
       const transactionsSnapshot = await getDocs(paidTransactionsQuery);
       const transactionsList = transactionsSnapshot.docs.map(doc => ({
@@ -305,13 +305,11 @@ export const AdminDashboard: React.FC = () => {
       const activeWorkersSnapshot = await getDocs(activeWorkersQuery);
       const activeWorkersToday = activeWorkersSnapshot.size;
 
-      // Calculate total revenue and monthly revenue from successful transactions
+      // Calculate total revenue and monthly revenue from platform fees only
       const totalRevenue = transactionsList
         .filter(t => t.status === 'success')
-        .reduce((sum, t) => sum + t.amount, 0);
-      const monthlyRevenue = transactionsList
-        .filter(t => t.status === 'success' && new Date(t.date) >= new Date(new Date().setMonth(new Date().getMonth() - 1)))
-        .reduce((sum, t) => sum + t.amount, 0);
+        .reduce((sum, t) => sum + (t.platformFee || 0), 0);
+     
 
       setTransactions(transactionsList);
       setStats(prev => ({
@@ -323,7 +321,6 @@ export const AdminDashboard: React.FC = () => {
         totalWorkers: prev.totalWorkers,       // Will be updated by fetchWorkersData
         activeWorkersToday,
         totalRevenue: parseFloat(totalRevenue.toFixed(2)),
-        monthlyRevenue: parseFloat(monthlyRevenue.toFixed(2)),
       }));
 
     } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any

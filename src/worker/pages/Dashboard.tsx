@@ -17,7 +17,7 @@ interface Transaction {
   status?: string;
 }
 import { LayoutDashboard, User, DollarSign } from 'lucide-react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, getDoc, doc, orderBy, limit } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 
 const getStatusStyle = (status: string) => {
@@ -62,7 +62,7 @@ const WorkerDashboard: React.FC = () => {
   });
   
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Remove unused error state
   const [profilePicFile, setProfilePicFile] = useState<File | null>(null);
   const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null);
   const [validationMsg, setValidationMsg] = useState('');
@@ -71,34 +71,35 @@ const WorkerDashboard: React.FC = () => {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [isLoadingEarnings, setIsLoadingEarnings] = useState(true);
   
-  // Fetch worker's earnings and recent transactions from transactions collection
+  // Fetch worker's earnings and recent transactions
   const fetchEarnings = async (workerId: string) => {
     try {
       setIsLoadingEarnings(true);
-      const transactionsRef = collection(db, 'transactions');
+      
+      // Get worker's total earnings from their document
+      const workerDoc = await getDoc(doc(db, 'workers', workerId));
+      const totalEarnings = workerDoc.exists() ? workerDoc.data().totalEarnings || 0 : 0;
+      
+      // Get recent transactions
+      const paymentsRef = collection(db, 'payments');
       const q = query(
-        transactionsRef,
+        paymentsRef,
         where('workerId', '==', workerId),
-        where('status', '==', 'paid')
+        where('status', '==', 'paid'),
+        orderBy('createdAt', 'desc'),
+        limit(6)
       );
 
       const querySnapshot = await getDocs(q);
-      let total = 0;
       const transactions: Transaction[] = [];
 
       querySnapshot.forEach((doc) => {
         const tx = { id: doc.id, ...doc.data() } as Transaction;
-        total += tx.serviceFee || 0;
         transactions.push(tx);
       });
 
-      // Sort transactions by date (newest first)
-      transactions.sort((a, b) => 
-        new Date(b.paidAt || 0).getTime() - new Date(a.paidAt || 0).getTime()
-      );
-
-      setTotalEarnings(total);
-      setRecentTransactions(transactions.slice(0, 6)); // Get 6 most recent transactions
+      setTotalEarnings(totalEarnings);
+      setRecentTransactions(transactions);
     } catch (error) {
       console.error('Error fetching earnings:', error);
     } finally {
@@ -111,7 +112,6 @@ const WorkerDashboard: React.FC = () => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        setError(null);
         
         // Fetch worker profile data
         if (worker) {
@@ -131,7 +131,6 @@ const WorkerDashboard: React.FC = () => {
         }
       } catch (err) {
         console.error('Error fetching data:', err);
-        setError('Failed to load data. Please try again later.');
       } finally {
         setIsLoading(false);
       }
@@ -235,6 +234,10 @@ const WorkerDashboard: React.FC = () => {
       // Update the job status in the database
       await updateJobStatus(jobId, newStatus);
       // The jobs list will be automatically updated by the WorkerJobContext's onSnapshot listener
+      // Refresh earnings if job is completed
+      if (newStatus === JobStatus.COMPLETED && worker) {
+        await fetchEarnings(worker.id);
+      }
       // Send email notification
       const job = jobs.find(j => j.id === jobId) as Job | undefined;
       if (job) {

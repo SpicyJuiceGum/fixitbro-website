@@ -13,14 +13,13 @@ interface WorkerData {
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Star, LayoutDashboard, User, Clock, Calendar, MapPin, CreditCard, Loader2 } from 'lucide-react';
-import LoadingPage from '@/components/ui/LoadingPage';
+import { Star, User, Clock, Calendar, MapPin, CreditCard, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { format, parseISO } from 'date-fns';
+import { format} from 'date-fns';
 
 // Types
 type ServiceStatus = 'pending' | 'accepted' | 'completed' | 'cancelled' | 'in-progress';
-type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
+type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'cancelled';
 
 interface ServiceRequest {
   id: string;
@@ -200,7 +199,7 @@ const ClientDashboard: React.FC = () => {
             if (status === 'paid') {
               totalSpent += amount;
               completedPayments += amount;
-            } else if (status === 'pending') {
+            } else if (status === 'pending' && payment.bookingStatus !== 'CANCELLED') {
               pendingPayments += amount;
             }
             
@@ -210,7 +209,7 @@ const ClientDashboard: React.FC = () => {
                 id: doc.id,
                 amount,
                 date: payment.updatedAt || payment.createdAt || new Date().toISOString(),
-                status,
+                status: payment.bookingStatus === 'CANCELLED' ? 'cancelled' : status,
                 serviceType: payment.serviceType || 'Service',
               });
             }

@@ -32,7 +32,7 @@ export const PaymentPage: React.FC = () => {
   // Service fee calculation
   const serviceType = bookingData?.serviceType || 'General Service';
   const serviceFee = SERVICE_PRICES[serviceType as keyof typeof SERVICE_PRICES] || 500;
-  const platformFee = 1; // PHP 50 platform fee
+  const platformFee = Math.ceil(serviceFee * 0.05); // 5% platform fee, rounded up to nearest peso
   const totalAmount = serviceFee + platformFee;
 
   interface BookingData { // Added BookingData interface

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { db } from '@/server/firebase';
-import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { useWorkerAuth } from './WorkerAuthContext';
 import { Job, JobStatus } from '@/types/job';
 
@@ -47,12 +47,33 @@ export const WorkerJobProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const updateJobStatus = async (jobId: string, status: JobStatus) => {
     try {
       const jobRef = doc(db, 'serviceRequests', jobId);
+      
+      // First get the current job data to check for paymentId
+      const jobDoc = await getDoc(jobRef);
+      const jobData = jobDoc.data();
+      
+      // Update the job status
       await updateDoc(jobRef, {
         status, // Save as JobStatus enum value
         updatedAt: new Date().toISOString()
       });
       
       console.log(`Job ${jobId} status updated to '${status}'`);
+      
+      // If job is being rejected and has a paymentId, update the payment status
+      if (status === JobStatus.REJECTED && jobData?.paymentId) {
+        try {
+          const paymentRef = doc(db, 'payments', jobData.paymentId);
+          await updateDoc(paymentRef, {
+            status: 'refunded',
+            updatedAt: new Date().toISOString()
+          });
+          console.log(`Payment ${jobData.paymentId} status updated to 'refunded'`);
+        } catch (paymentError) {
+          console.error('Error updating payment status:', paymentError);
+          // Don't fail the entire operation if payment update fails
+        }
+      }
     } catch (error) {
       console.error('Error updating job status:', error);
       throw error;
