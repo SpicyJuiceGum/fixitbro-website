@@ -429,7 +429,7 @@ const ClientDashboard: React.FC = () => {
         const amount = data.price || 0;
         const status = data.paymentStatus || 'pending';
         
-        if (status === 'completed') {
+        if (status === 'paid') {
           totalSpent += amount;
           completedPayments += amount;
         } else {
@@ -858,39 +858,51 @@ const ClientDashboard: React.FC = () => {
                 <p className="mt-1 text-sm text-gray-500">Your recent payment history</p>
               </div>
               <div className="divide-y divide-gray-200">
-                {financialSummary.recentTransactions.length === 0 ? (
+                {financialSummary.recentTransactions.filter(t => t.status !== 'pending').length === 0 ? (
                   <div className="p-6 text-center">
                     <p className="text-gray-500">No recent transactions</p>
                   </div>
                 ) : (
-                  financialSummary.recentTransactions.map((transaction) => (
-                    <div key={transaction.id} className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{transaction.serviceType}</p>
-                          <p className="text-sm text-gray-500">
-                            {format(new Date(transaction.date), 'MMM d, yyyy')}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium text-gray-900">
-                            ₱{transaction.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </p>
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                              transaction.status === 'paid'
-                                ? 'bg-green-100 text-green-800'
-                                : transaction.status === 'pending'
-                                ? 'bg-yellow-100 text-yellow-800'
-                                : 'bg-red-100 text-red-800'
-                            }`}
-                          >
-                            {transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1)}
-                          </span>
+                  financialSummary.recentTransactions
+                    .filter(transaction => transaction.status !== 'pending')
+                    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                    .slice(0, 5) // Show only the 5 most recent non-pending transactions
+                    .map((transaction) => (
+                      <div key={transaction.id} className="p-4 border-b border-gray-100 hover:bg-gray-50">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="flex items-center">
+                              <p className="text-sm font-medium text-gray-900">{transaction.serviceType}</p>
+                              {transaction.status === 'paid' && (
+                                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                  Paid
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm text-gray-500 mt-1">
+                              {format(new Date(transaction.date), 'MMM d, yyyy h:mm a')}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={`text-sm font-medium ${
+                              transaction.status === 'paid' ? 'text-green-600' : 'text-gray-900'
+                            }`}>
+                              ₱{transaction.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </p>
+                            {transaction.status === 'pending' && (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                Pending
+                              </span>
+                            )}
+                            {transaction.status === 'cancelled' && (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                Cancelled
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    ))
                 )}
               </div>
             </div>
@@ -1069,54 +1081,56 @@ const ClientDashboard: React.FC = () => {
             <div className="space-y-4 py-4">
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0 h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center">
-                  {workerDetails.firstName?.[0]}{workerDetails.lastName?.[0]}
+                  {workerDetails?.firstName?.[0]}{workerDetails?.lastName?.[0]}
                 </div>
                 <div>
                   <h3 className="text-lg font-medium">
-                    {workerDetails.firstName} {workerDetails.lastName}
+                    {workerDetails?.firstName} {workerDetails?.lastName}
                   </h3>
                   <p className="text-sm text-gray-500">
-                    {currentService.serviceType} Specialist
+                    {currentService?.serviceType} Specialist
                   </p>
                 </div>
               </div>
               
               <div className="space-y-2">
-                {workerDetails.phoneNumber && (
+                {workerDetails?.phoneNumber && (
                   <div className="flex items-center">
                     <svg className="h-5 w-5 text-gray-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                     </svg>
                     <a 
-                      href={`tel:${workerDetails.phoneNumber}`}
+                      href={`tel:${workerDetails?.phoneNumber}`}
                       className="text-blue-600 hover:underline"
                     >
-                      {workerDetails.phoneNumber}
+                      {workerDetails?.phoneNumber}
                     </a>
                   </div>
                 )}
                 
-                {workerDetails.address && (
+                {workerDetails?.address && (
                   <div className="flex items-start">
                     <MapPin className="h-5 w-5 text-gray-500 mr-2 flex-shrink-0 mt-0.5" />
-                    <span className="text-gray-700">{workerDetails.address}</span>
+                    <span className="text-gray-700">{workerDetails?.address}</span>
                   </div>
                 )}
                 
-                <div className="pt-4 mt-4 border-t">
-                  <h4 className="font-medium mb-2">Service Details</h4>
-                  <p className="text-sm text-gray-600">
-                    <span className="font-medium">Status:</span> {currentService.status}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    <span className="font-medium">Scheduled:</span> {new Date(currentService.scheduledDate).toLocaleDateString()} at {currentService.scheduledTime}
-                  </p>
-                  {currentService.price && (
+                {currentService && (
+                  <div className="pt-4 mt-4 border-t">
+                    <h4 className="font-medium mb-2">Service Details</h4>
                     <p className="text-sm text-gray-600">
-                      <span className="font-medium">Price:</span> ₱{currentService.price.toFixed(2)}
+                      <span className="font-medium">Status:</span> {currentService?.status ?? 'N/A'}
                     </p>
-                  )}
-                </div>
+                    <p className="text-sm text-gray-600">
+                      <span className="font-medium">Scheduled:</span> {currentService?.scheduledDate ? `${new Date(currentService.scheduledDate).toLocaleDateString()} at ${currentService.scheduledTime}` : 'Not scheduled'}
+                    </p>
+                    {currentService?.price !== undefined && (
+                      <p className="text-sm text-gray-600">
+                        <span className="font-medium">Price:</span> ₱{currentService?.price?.toFixed(2)}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}

@@ -13,6 +13,9 @@ interface Transaction {
   id: string;
   serviceType?: string;
   serviceFee?: number;
+  amount?: number;
+  platformFee?: number;
+  createdAt?: string | Date;
   paidAt?: string | Date;
   status?: string;
 }
@@ -73,48 +76,98 @@ const WorkerDashboard: React.FC = () => {
   
   // Fetch worker's earnings and recent transactions
   const fetchEarnings = async (workerId: string) => {
+    if (!workerId) {
+      console.error('No worker ID provided to fetchEarnings');
+      setIsLoadingEarnings(false);
+      return;
+    }
+
     try {
       setIsLoadingEarnings(true);
+      console.log('Fetching earnings for worker ID:', workerId);
       
-      // Get worker's total earnings from their document
-      const workerDoc = await getDoc(doc(db, 'workers', workerId));
-      const totalEarnings = workerDoc.exists() ? workerDoc.data().totalEarnings || 0 : 0;
-      
-      // Get recent transactions
+      // Get all paid transactions for this worker
       const paymentsRef = collection(db, 'payments');
       const q = query(
         paymentsRef,
-        where('workerId', '==', workerId),
-        where('status', '==', 'paid'),
-        orderBy('createdAt', 'desc'),
-        limit(6)
+        where('userId', '==', workerId),
+        where('status', '==', 'paid')
       );
-
+  
+      console.log('Executing Firestore query...');
       const querySnapshot = await getDocs(q);
+      console.log(`Found ${querySnapshot.size} transactions for worker ${workerId}`);
+      
+      if (querySnapshot.empty) {
+        console.log('No transactions found for this worker');
+        setTotalEarnings(0);
+        setRecentTransactions([]);
+        return;
+      }
+      
       const transactions: Transaction[] = [];
-
+      let totalEarnings = 0;
+  
       querySnapshot.forEach((doc) => {
-        const tx = { id: doc.id, ...doc.data() } as Transaction;
-        transactions.push(tx);
+        try {
+          const txData = doc.data();
+          console.log('Processing transaction:', doc.id, txData); // Debug log
+          
+          // Convert Firestore Timestamp to JavaScript Date if needed
+          const tx: Transaction = {
+            id: doc.id,
+            ...txData,
+            amount: typeof txData.amount === 'number' ? txData.amount : 0,
+            platformFee: typeof txData.platformFee === 'number' ? txData.platformFee : 0,
+            createdAt: txData.createdAt?.toDate ? txData.createdAt.toDate() : txData.createdAt,
+            paidAt: txData.paidAt?.toDate ? txData.paidAt.toDate() : txData.paidAt
+          };
+          
+          console.log('Processed transaction:', tx); // Debug log
+          transactions.push(tx);
+          
+          // Calculate worker's earnings: amount - platformFee
+          const amount = Number(tx.amount) || 0;
+          const platformFee = Number(tx.platformFee) || 0;
+          const workerEarnings = amount - platformFee;
+          
+          console.log(`Earnings calculation: ${amount} - ${platformFee} = ${workerEarnings}`); // Debug log
+          totalEarnings += workerEarnings;
+        } catch (error) {
+          console.error('Error processing transaction:', doc.id, error);
+        }
       });
-
+  
+      // Sort transactions by date (newest first) and take the 6 most recent
+      const recentTransactions = transactions
+        .sort((a, b) => 
+          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        )
+        .slice(0, 6);
+  
+      console.log('Total earnings:', totalEarnings); // Debug log
+      console.log('Recent transactions:', recentTransactions); // Debug log
+      
       setTotalEarnings(totalEarnings);
-      setRecentTransactions(transactions);
+      setRecentTransactions(recentTransactions);
     } catch (error) {
       console.error('Error fetching earnings:', error);
     } finally {
       setIsLoadingEarnings(false);
     }
   };
-
   // Fetch worker data and jobs when component mounts or worker changes
   useEffect(() => {
+    console.log('useEffect triggered, worker:', worker);
+    
     const fetchData = async () => {
       try {
         setIsLoading(true);
         
         // Fetch worker profile data
-        if (worker) {
+        if (worker && worker.id) {
+          console.log('Worker ID found, fetching earnings for:', worker.id);
+          
           // Fetch worker's earnings and recent transactions
           await fetchEarnings(worker.id);
           
@@ -128,6 +181,8 @@ const WorkerDashboard: React.FC = () => {
             profilePic: worker.profilePicture || '',
           });
           setProfilePicPreview(worker.profilePicture || null);
+        } else {
+          console.log('Worker object is not available or missing ID');
         }
       } catch (err) {
         console.error('Error fetching data:', err);
@@ -328,109 +383,66 @@ const WorkerDashboard: React.FC = () => {
         <div className="flex-grow ml-30">
           {activeSection === 'dashboard' ? (
             <div className="w-full px-4 py-12">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Financial Summary Box */}
-                <div className="bg-white rounded-[2.5rem] shadow-2xl p-4">
-                  <h2 className="text-2xl font-bold mb-4">Financial Summary</h2>
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="bg-yellow-50 rounded-xl p-4">
-                      <div className="flex items-center">
-                        <div className="p-2 rounded-full bg-yellow-100 text-yellow-600 mr-3">
-                          <DollarSign className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm text-gray-600 mb-1">Total Earnings</h3>
-                          <p className="text-2xl font-bold text-gray-900">₱{totalEarnings.toFixed(2)}</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="bg-blue-50 rounded-xl p-4">
-                      <h3 className="text-sm text-gray-600 mb-1">Pending Payments</h3>
-                      <p className="text-2xl font-bold text-gray-900">{(jobs as Job[])
-                        .filter(job => job.status === JobStatus.IN_PROGRESS || job.status === JobStatus.ACCEPTED)
-                        .length}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="mb-4">
-                    <h3 className="font-semibold text-lg mb-2">Recent Earnings</h3>
-                    <div className="space-y-2 h-[calc(100vh-12rem)] overflow-y-auto">
-                      {isLoadingEarnings ? (
-                        // Loading skeleton
-                        Array.from({ length: 3 }).map((_, i) => (
-                          <div key={i} className="animate-pulse flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                            <div className="space-y-2">
-                              <div className="h-4 bg-gray-200 rounded w-24"></div>
-                              <div className="h-3 bg-gray-100 rounded w-20"></div>
-                            </div>
-                            <div className="text-right">
-                              <div className="h-4 bg-gray-200 rounded w-16 ml-auto mb-1"></div>
-                              <div className="h-3 bg-gray-100 rounded w-12 ml-auto"></div>
-                            </div>
-                          </div>
-                        ))
-                      ) : recentTransactions.length > 0 ? (
-                        recentTransactions.map((tx) => (
-                          <div key={tx.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-                            <div>
-                              <p className="font-medium">{tx.serviceType || 'Service'}</p>
-                              <p className="text-sm text-gray-500">
-                                {tx.paidAt ? format(new Date(tx.paidAt), 'MMM d, yyyy') : 'N/A'}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <p className="font-medium">₱{tx.serviceFee?.toFixed(2) || '0.00'}</p>
-                              <p className="text-sm text-green-600">Paid</p>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-4 text-gray-500">
-                          No recent transactions found
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Job List Box */}
-                <div className="bg-white rounded-[2.5rem] shadow-2xl p-4 flex flex-col" style={{ maxHeight: 'calc(100vh - -45px)' }}>
-                  <h3 className="font-semibold text-xl mb-4">Job List</h3>
-                  <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 40px)' }}>
-                    <table className="min-w-full text-left">
-                      <thead className="sticky top-0 bg-white">
-                        <tr className="border-b">
-                          <th className="py-3 px-4">Client</th>
-                          <th className="py-3 px-4">Service Details</th>
-                          <th className="py-3 px-4">Date & Time</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Contact</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {jobsLoading ? (
-                          <tr>
-                            <td colSpan={6} className="py-4 text-center text-gray-500">
-                              Loading jobs...
-                            </td>
-                          </tr>
-                        ) : jobs.length === 0 ? (
-                          <tr>
-                            <td colSpan={6} className="py-4 text-center text-gray-500">
-                              No jobs found
-                            </td>
-                          </tr>
-                        ) : (
-                          jobs.map((job) => (
-                            <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
-                              <td className="py-4 px-4">
-                                <div className="font-medium">{job.clientName || 'Unknown Client'}</div>
-                                <div className="text-sm text-gray-500">{job.address || 'N/A'}</div>
-                              </td>
-                              <td className="py-4 px-4">
-                                <div className="font-medium">{job.serviceType || 'General Service'}</div>
-                                <div className="text-sm text-gray-600 mt-1">
-                                  {job.description || 'No description provided'}
+              <div className="grid grid-cols-1 gap-4">
+  <div className="grid grid-cols-2 gap-4">
+    {/* Total Earnings Card */}
+    <div className="bg-yellow-50 rounded-xl p-4">
+      <div className="flex items-center">
+        <div className="p-2 rounded-full bg-yellow-100 text-yellow-600 mr-3">
+          <DollarSign className="w-5 h-5" />
+        </div>
+        <div>
+          <h3 className="text-sm text-gray-600 mb-1">Total Earnings</h3>
+          <p className="text-2xl font-bold text-gray-900">₱{totalEarnings.toFixed(2)}</p>
+        </div>
+      </div>
+    </div>
+    {/* Pending Payments Card */}
+    <div className="bg-blue-50 rounded-xl p-4">
+      <h3 className="text-sm text-gray-600 mb-1">Pending Payments</h3>
+      <p className="text-2xl font-bold text-gray-900">{(jobs as Job[])
+        .filter(job => job.status === JobStatus.IN_PROGRESS || job.status === JobStatus.ACCEPTED)
+        .length}</p>
+    </div>
+  </div>
+  {/* Job List Box */}
+  <div className="bg-white rounded-[2.5rem] shadow-2xl p-4 flex flex-col" style={{ maxHeight: 'calc(100vh - -45px)' }}>
+    <h3 className="font-semibold text-xl mb-4">Job List</h3>
+    <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 40px)' }}>
+      <table className="min-w-full text-left">
+        <thead className="sticky top-0 bg-white">
+          <tr className="border-b">
+            <th className="py-3 px-4">Client</th>
+            <th className="py-3 px-4">Service Details</th>
+            <th className="py-3 px-4">Date & Time</th>
+            <th className="py-3 px-4">Status</th>
+            <th className="py-3 px-4">Contact</th>
+          </tr>
+        </thead>
+        <tbody>
+          {jobsLoading ? (
+            <tr>
+              <td colSpan={6} className="py-4 text-center text-gray-500">
+                Loading jobs...
+              </td>
+            </tr>
+          ) : jobs.length === 0 ? (
+            <tr>
+              <td colSpan={6} className="py-4 text-center text-gray-500">
+                No jobs found
+              </td>
+            </tr>
+          ) : (
+            jobs.map((job) => (
+              <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
+                <td className="py-4 px-4">
+                  <div className="font-medium">{job.clientName || 'Unknown Client'}</div>
+                  <div className="text-sm text-gray-500">{job.address || 'N/A'}</div>
+                </td>
+                <td className="py-4 px-4">
+                  <div className="font-medium">{job.serviceType || 'General Service'}</div>
+                  <div className="text-sm text-gray-600 mt-1">
+                    {job.description || 'No description provided'}
                                 </div>
                               </td>
                               <td className="py-4 px-4">
