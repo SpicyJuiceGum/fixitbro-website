@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { doc, getDoc, updateDoc, addDoc, collection } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, addDoc, collection, DocumentData } from 'firebase/firestore';
 import { db } from '@/server/firebase';
 import { Navbar } from '@/landing/Navbar';
 import { Footer } from '@/landing/sections/Footer';
@@ -8,15 +8,6 @@ import LoadingPage from '@/components/ui/LoadingPage';
 import { useToast } from '@/components/ui/use-toast';
 import { createPayment, PaymentResponse } from '@/services/PaymentService';
 import { useAuth } from '@/context/AuthContext';
-
-// Define standard service prices
-const SERVICE_PRICES = {
-  'General Service': 500,
-  'Carpentry': 800,
-  'Plumbing': 950,
-  'Technician': 1,
-  'Electrical': 1000,
-};
 
 export const PaymentPage: React.FC = () => {
   const location = useLocation();
@@ -26,12 +17,15 @@ export const PaymentPage: React.FC = () => {
   
   const [loading, setLoading] = useState(true);
   const [processingPayment, setProcessingPayment] = useState(false);
-  const [bookingData, setBookingData] = useState<BookingData | null>(null); // Changed any to BookingData | null
+  const [bookingData, setBookingData] = useState<BookingData | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'GCASH' | 'PAYMAYA'>('GCASH');
+  const [workerData, setWorkerData] = useState<DocumentData | null>(null);
+  const [loadingWorker, setLoadingWorker] = useState(true);
 
   // Service fee calculation
   const serviceType = bookingData?.serviceType || 'General Service';
-  const serviceFee = SERVICE_PRICES[serviceType as keyof typeof SERVICE_PRICES] || 500;
+  const baseServiceFee = workerData?.availability?.servicePrice || 500; // Default to 500 if no price set
+  const serviceFee = Number(baseServiceFee);
   const platformFee = Math.ceil(serviceFee * 0.05); // 5% platform fee, rounded up to nearest peso
   const totalAmount = serviceFee + platformFee;
 
@@ -44,6 +38,33 @@ export const PaymentPage: React.FC = () => {
     address: string;
     workerId: string;
   }
+
+  // Fetch worker data when booking data is available
+  useEffect(() => {
+    const fetchWorkerData = async (workerId: string) => {
+      try {
+        const workerDoc = await getDoc(doc(db, 'workers', workerId));
+        if (workerDoc.exists()) {
+          setWorkerData(workerDoc.data());
+        }
+      } catch (error) {
+        console.error('Error fetching worker data:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to load worker details',
+          variant: 'destructive',
+        });
+      } finally {
+        setLoadingWorker(false);
+      }
+    };
+
+    if (bookingData?.workerId) {
+      fetchWorkerData(bookingData.workerId);
+    } else {
+      setLoadingWorker(false);
+    }
+  }, [bookingData?.workerId, toast]);
 
   useEffect(() => {
     // Extract booking details from location state or URL parameters
@@ -91,13 +112,18 @@ export const PaymentPage: React.FC = () => {
         throw new Error('Missing required information');
       }
 
+      // Calculate worker's earnings (amount - platformFee)
+      const workerEarnings = totalAmount - platformFee;
+      
       // Create payment record in Firebase
       const paymentRef = await addDoc(collection(db, 'payments'), {
         bookingId: bookingData.id,
         userId: user.uid,
+        workerId: bookingData.workerId,
         amount: totalAmount,
         serviceFee: serviceFee,
         platformFee: platformFee,
+        workerEarnings: workerEarnings, // Add worker's earnings
         serviceType: serviceType,
         status: 'pending',
         paymentMethod: paymentMethod,
@@ -118,9 +144,11 @@ export const PaymentPage: React.FC = () => {
         externalID,
         bookingId: bookingData.id,
         userId: user.uid,
+        workerId: bookingData.workerId,
         amount: totalAmount,
         serviceFee,
         platformFee,
+        workerEarnings: workerEarnings, // Add worker's earnings to transaction
         serviceType,
         status: 'pending',
         paymentMethod,
@@ -164,7 +192,7 @@ export const PaymentPage: React.FC = () => {
     }
   };
 
-  if (loading) return <LoadingPage />;
+  if (loading || loadingWorker) return <LoadingPage />;
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">

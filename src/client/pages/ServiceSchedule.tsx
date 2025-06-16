@@ -16,6 +16,7 @@ interface Availability {
   }>;
   unavailableDates: string[];
   updatedAt?: string;
+  servicePrice?: number;
 }
 
 interface WorkerData { 
@@ -300,9 +301,16 @@ const ServiceSchedule: React.FC = () => {
               )}
               
               <div className="p-6">
-                <h2 className="text-2xl font-bold">
-                  {worker?.firstName} {worker?.lastName}
-                </h2>
+                <div className="flex justify-between items-center mb-2">
+                  <h2 className="text-2xl font-bold">
+                    {worker?.firstName} {worker?.lastName}
+                  </h2>
+                  {worker?.availability?.servicePrice && (
+                    <div className="bg-yellow-100 text-yellow-800 text-sm font-semibold px-3 py-1 rounded-full">
+                      ₱{Number(worker.availability.servicePrice).toFixed(2)}/day
+                    </div>
+                  )}
+                </div>
                 <p className="text-gray-600 mb-4">
                   {worker?.jobTitle || worker?.job_title || 'Professional Worker'}
                 </p>

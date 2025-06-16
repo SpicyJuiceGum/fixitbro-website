@@ -90,7 +90,7 @@ const WorkerDashboard: React.FC = () => {
       const paymentsRef = collection(db, 'payments');
       const q = query(
         paymentsRef,
-        where('userId', '==', workerId),
+        where('workerId', '==', workerId),
         where('status', '==', 'paid')
       );
   
