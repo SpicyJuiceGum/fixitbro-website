@@ -14,6 +14,7 @@ interface Technician {
   address?: string;
   profilePicture?: string;
   rating?: number;
+  yearsOfExperience?: number;
 }
 
 const defaultProfileImage = 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=774&q=80';
@@ -48,7 +49,8 @@ const TechnicianDashboard = () => {
               jobTitle: data.jobTitle || data.job_title || 'Technician',
               address: data.address || 'Location not specified',
               profilePicture: data.profilePicture || defaultProfileImage,
-              rating: data.rating || 0
+              rating: data.rating || 0,
+              yearsOfExperience: data.yearsOfExperience || data.years_of_experience
             });
           });
           
@@ -146,8 +148,8 @@ const TechnicianDashboard = () => {
                 />
               </div>
               <div className="p-4">
-                <div className="flex items-center mb-2">
-                  <div className="flex">
+                <div className="flex justify-between items-center mb-2">
+                  <div className="flex items-center">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <span 
                         key={star} 
@@ -156,24 +158,20 @@ const TechnicianDashboard = () => {
                         ★
                       </span>
                     ))}
+                    {tech.rating && tech.rating > 0 && (
+                      <span className="ml-1 text-sm font-medium text-gray-800">
+                        {tech.rating.toFixed(1)}
+                      </span>
+                    )}
                   </div>
-                  {tech.rating !== undefined && tech.rating > 0 && (
-                    <span className="ml-1 text-sm font-medium text-gray-800">
-                      {tech.rating.toFixed(1)}
+                  {tech.yearsOfExperience && (
+                    <span className="text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                      {tech.yearsOfExperience}+ years
                     </span>
                   )}
                 </div>
                 <h3 className="text-xl font-bold">{tech.firstName} {tech.lastName}</h3>
                 <p className="text-gray-600">{tech.jobTitle}</p>
-                {tech.address && (
-                  <p className="mt-2 text-sm text-gray-500 flex items-start">
-                    <svg className="w-4 h-4 mr-1 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span className="truncate">{tech.address}</span>
-                  </p>
-                )}
               </div>
             </div>
           ))}
