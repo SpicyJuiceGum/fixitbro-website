@@ -26,8 +26,8 @@ export const PaymentPage: React.FC = () => {
   const serviceType = bookingData?.serviceType || 'General Service';
   const baseServiceFee = workerData?.availability?.servicePrice || 500; // Default to 500 if no price set
   const serviceFee = Number(baseServiceFee);
-  const platformFee = Math.ceil(serviceFee * 0.05); // 5% platform fee, rounded up to nearest peso
-  const totalAmount = serviceFee + platformFee;
+  const platformFee = parseFloat((serviceFee * 0.05).toFixed(2)); // 5% platform fee with 2 decimal places
+  const totalAmount = parseFloat((serviceFee + platformFee).toFixed(2)); // Total with 2 decimal places
 
   interface BookingData { // Added BookingData interface
     id: string;
