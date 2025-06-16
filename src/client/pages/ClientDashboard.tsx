@@ -43,17 +43,20 @@ interface ServiceRequest {
   price?: number;
 }
 
+interface Transaction {
+  id: string;
+  amount: number;
+  date: string;
+  formattedDate: string;
+  status: PaymentStatus;
+  serviceType: string;
+}
+
 interface FinancialSummary {
   totalSpent: number;
   pendingPayments: number;
   completedPayments: number;
-  recentTransactions: Array<{
-    id: string;
-    amount: number;
-    date: string;
-    status: PaymentStatus;
-    serviceType: string;
-  }>;
+  recentTransactions: Transaction[];
 }
 
 interface ProfileForm {
@@ -104,17 +107,14 @@ const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const [loading, setLoading] = useState<boolean>(true);
-  const [initialLoad, setInitialLoad] = useState(true);
+
+  // State for services and transactions
   const [services, setServices] = useState<ServiceRequest[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'upcoming' | 'accepted' | 'history'>('upcoming');
-  const [clientFilteredServices, setClientFilteredServices] = useState<ServiceRequest[]>([]);
   const [showRatingModal, setShowRatingModal] = useState<boolean>(false);
   const [showWorkerModal, setShowWorkerModal] = useState<boolean>(false);
-  const [currentService, setCurrentService] = useState<ServiceRequest | null>(null);
   const [workerDetails, setWorkerDetails] = useState<WorkerData | null>(null);
-  const [rating, setRating] = useState<number>(0);
-  const [review, setReview] = useState<string>('');
   const [financialSummary, setFinancialSummary] = useState<FinancialSummary>({
     totalSpent: 0,
     pendingPayments: 0,
@@ -124,15 +124,25 @@ const ClientDashboard: React.FC = () => {
   const [profileForm, setProfileForm] = useState<ProfileForm>({
     firstName: userProfile?.firstName || '',
     lastName: userProfile?.lastName || '',
-    email: userProfile?.email || '',
+    email: user?.email || '',
     phoneNumber: userProfile?.phoneNumber || '',
     address: userProfile?.address || '',
   });
+  const [rating, setRating] = useState<number>(0);
+  const [review, setReview] = useState<string>('');
+  const [initialLoad, setInitialLoad] = useState<boolean>(true);
+  const [dataLoaded, setDataLoaded] = useState<boolean>(false);
+
+  // Memoize toast to prevent unnecessary re-renders
+  const stableToast = useCallback(toast, []);
+  
+  // Current service state for modals
+  const [currentService, setCurrentService] = useState<ServiceRequest | null>(null);
 
   // Fetch worker details
   const fetchWorkerDetails = useCallback(async (workerId: string) => {
     if (!workerId) return null;
-    
+
     try {
       const workerDoc = await getDoc(doc(db, 'users', workerId));
       if (workerDoc.exists()) {
@@ -171,28 +181,21 @@ const ClientDashboard: React.FC = () => {
 
   // Set up real-time listener for payments
   useEffect(() => {
-    if (!user) return;
+    if (!user || !dataLoaded) return;
     
     const paymentsRef = collection(db, 'payments');
-    const q = query(paymentsRef, where('userId', '==', user.uid));
+    const paymentsQuery = query(paymentsRef, where('userId', '==', user.uid));
     
-    const unsubscribe = onSnapshot(q, 
+    const paymentsUnsubscribe = onSnapshot(paymentsQuery, 
       async (querySnapshot) => {
         try {
           let totalSpent = 0;
           let pendingPayments = 0;
           let completedPayments = 0;
-          const recentTransactions: Array<{
-            id: string;
-            amount: number;
-            date: string;
-            status: PaymentStatus;
-            serviceType: string;
-          }> = [];
+          const recentTransactions: Transaction[] = [];
           
           querySnapshot.forEach((doc) => {
             const payment = doc.data();
-            // Ensure amount is treated as a number
             const amount = Number(payment.amount) || 0;
             const status = payment.status as PaymentStatus;
             
@@ -203,23 +206,20 @@ const ClientDashboard: React.FC = () => {
               pendingPayments += amount;
             }
             
-            // Only add to recent transactions if amount is greater than 0
-            if (amount > 0) {
-              recentTransactions.push({
-                id: doc.id,
-                amount,
-                date: payment.updatedAt || payment.createdAt || new Date().toISOString(),
-                status: payment.bookingStatus === 'CANCELLED' ? 'cancelled' : status,
-                serviceType: payment.serviceType || 'Service',
-              });
-            }
-          });
-          
-          console.log('Payment Summary:', {
-            totalSpent,
-            completedPayments,
-            pendingPayments,
-            transactionCount: recentTransactions.length
+            recentTransactions.push({
+              id: doc.id,
+              amount,
+              date: payment.updatedAt || payment.createdAt || new Date().toISOString(),
+              formattedDate: new Date(payment.updatedAt || payment.createdAt || new Date().toISOString()).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              }),
+              status: payment.bookingStatus === 'CANCELLED' ? 'cancelled' : status,
+              serviceType: payment.serviceType || 'Service',
+            });
           });
           
           setFinancialSummary({
@@ -228,7 +228,17 @@ const ClientDashboard: React.FC = () => {
             completedPayments,
             recentTransactions: recentTransactions
               .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-              .slice(0, 5),
+              .slice(0, 5)
+              .map(tx => ({
+                ...tx,
+                formattedDate: new Date(tx.date).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })
+              })),
           });
         } catch (error) {
           console.error('Error processing payment data:', error);
@@ -249,41 +259,91 @@ const ClientDashboard: React.FC = () => {
       }
     );
     
-    return () => unsubscribe();
-  }, [user, toast]);
-  
-  // Filter services based on active tab
-  useEffect(() => {
-    if (!services.length) return;
+    return () => paymentsUnsubscribe();
+  }, [user, toast, dataLoaded]);
 
-    const now = new Date();
-    const filtered = services.filter(service => {
-      const serviceDate = new Date(service.scheduledDate);
-      
-      switch (activeTab) {
-        case 'upcoming':
-          return service.status === 'pending' || service.status === 'accepted' || service.status === 'in-progress';
-        case 'accepted':
-          return service.status === 'in-progress';
-        case 'history':
-          return service.status === 'completed' || service.status === 'cancelled';
-        default:
-          return true;
-      }
-    });
-
-    setClientFilteredServices(filtered);
+  // Memoize filtered and sorted services to prevent unnecessary re-renders
+  const sortedFilteredServices = useMemo(() => {
+    return services
+      .filter(service => {
+        switch (activeTab) {
+          case 'upcoming':
+            return ['pending', 'accepted', 'in-progress'].includes(service.status);
+          case 'accepted':
+            return service.status === 'in-progress';
+          case 'history':
+            return ['completed', 'cancelled'].includes(service.status);
+          default:
+            return false;
+        }
+      })
+      .sort((a, b) => {
+        const dateA = new Date(`${a.scheduledDate}T${a.scheduledTime}`).getTime();
+        const dateB = new Date(`${b.scheduledDate}T${b.scheduledTime}`).getTime();
+        return dateA - dateB; // Sort by soonest first
+      });
   }, [services, activeTab]);
   
-  // Set up real-time listener for services
+  // Handle initial data loading
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    // Only load data on initial mount or when explicitly needed
+    if (initialLoad || location.state?.refresh) {
+      const loadInitialData = async () => {
+        try {
+          setLoading(true);
+          
+          // Fetch services and financial data in parallel
+          const [servicesData, financialData] = await Promise.all([
+            fetchServices(),
+            fetchFinancialData(),
+          ]);
+          
+          setServices(servicesData);
+          if (financialData) {
+            setFinancialSummary(financialData);
+          }
+          
+          if (location.state?.newBooking) {
+            stableToast({ 
+              title: 'Booking Confirmed!', 
+              description: 'Your service request has been submitted successfully.' 
+            });
+            // Clear the state to prevent showing the toast again
+            navigate('.', { state: {}, replace: true });
+          }
+          
+          setDataLoaded(true);
+          setInitialLoad(false);
+        } catch (error) {
+          console.error('Error loading dashboard data:', error);
+          stableToast({
+            title: 'Error',
+            description: 'Failed to load dashboard data',
+            variant: 'destructive',
+          });
+        } finally {
+          setLoading(false);
+        }
+      };
+      
+      loadInitialData();
+    }
+  }, [user, initialLoad, location.state, navigate, stableToast]);
+
+  // Set up real-time listeners after initial data load
+  useEffect(() => {
+    if (!user || !dataLoaded) return;
     
     const servicesRef = collection(db, 'serviceRequests');
-    const q = query(servicesRef, where('clientId', '==', user.uid));
+    const servicesQuery = query(servicesRef, where('clientId', '==', user.uid));
     
-    // Set up the real-time listener
-    const unsubscribe = onSnapshot(q, 
+    // Set up the real-time listener for services
+    const servicesUnsubscribe = onSnapshot(servicesQuery, 
       async (querySnapshot) => {
         try {
           const servicesData = await Promise.all(
@@ -344,8 +404,8 @@ const ClientDashboard: React.FC = () => {
     );
     
     // Clean up the listener when the component unmounts
-    return () => unsubscribe();
-  }, [user, toast]);
+    return () => servicesUnsubscribe();
+  }, [user, toast, dataLoaded]);
   
   // Initial fetch for services (only runs once on mount)
   const fetchServices = useCallback(async () => {
@@ -416,18 +476,20 @@ const ClientDashboard: React.FC = () => {
       let totalSpent = 0;
       let pendingPayments = 0;
       let completedPayments = 0;
-      const recentTransactions: Array<{
-        id: string;
-        amount: number;
-        date: string;
-        status: PaymentStatus;
-        serviceType: string;
-      }> = [];
+      const recentTransactions: Transaction[] = [];
       
       querySnapshot.forEach((doc) => {
         const data = doc.data();
         const amount = data.price || 0;
         const status = data.paymentStatus || 'pending';
+        const transactionDate = data.updatedAt || data.createdAt || new Date().toISOString();
+        const formattedDate = new Date(transactionDate).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
         
         if (status === 'paid') {
           totalSpent += amount;
@@ -439,7 +501,8 @@ const ClientDashboard: React.FC = () => {
         recentTransactions.push({
           id: doc.id,
           amount,
-          date: data.updatedAt || data.createdAt || new Date().toISOString(),
+          date: transactionDate,
+          formattedDate,
           status,
           serviceType: data.serviceType || 'Service',
         });
@@ -451,7 +514,17 @@ const ClientDashboard: React.FC = () => {
         completedPayments,
         recentTransactions: recentTransactions
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-          .slice(0, 5),
+          .slice(0, 5)
+          .map(tx => ({
+            ...tx,
+            formattedDate: new Date(tx.date).toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          })),
       };
     } catch (error) {
       console.error('Error fetching financial data:', error);
@@ -508,16 +581,15 @@ const ClientDashboard: React.FC = () => {
     
     // Refresh data when the window receives focus
     const handleFocus = () => {
-      if (!initialLoad) { // Only refresh on focus after initial load
+      if (document.visibilityState === 'visible' && location.state?.refresh) {
         loadData();
       }
     };
     
-    window.addEventListener('focus', handleFocus);
+    window.addEventListener('visibilitychange', handleFocus);
     
-    // Cleanup
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('visibilitychange', handleFocus);
     };
   }, [user, navigate, fetchServices, fetchFinancialData, location.state, initialLoad, toast]);
 
@@ -706,11 +778,11 @@ const ClientDashboard: React.FC = () => {
               
               <div className="divide-y divide-gray-200">
                 {loading ? (
-                  <div className="p-6 text-center">
+                  <div className="flex flex-col items-center justify-center py-12">
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-gray-400" />
                     <p className="mt-2 text-sm text-gray-500">Loading services...</p>
                   </div>
-                ) : filteredServices.length === 0 ? (
+                ) : sortedFilteredServices.length === 0 ? (
                   <div className="p-6 text-center">
                     <p className="text-gray-500">No {activeTab} services found.</p>
                     {activeTab === 'upcoming' && (
@@ -723,7 +795,7 @@ const ClientDashboard: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  filteredServices.map((service) => (
+                  sortedFilteredServices.map((service) => (
                     <div 
                       key={service.id} 
                       className="p-6 border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors"
@@ -873,6 +945,7 @@ const ClientDashboard: React.FC = () => {
                           <div>
                             <div className="flex items-center">
                               <p className="text-sm font-medium text-gray-900">{transaction.serviceType}</p>
+                              <p className="ml-2 text-xs text-gray-500">{transaction.formattedDate}</p>
                               {transaction.status === 'paid' && (
                                 <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
                                   Paid
