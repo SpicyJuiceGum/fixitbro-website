@@ -8,6 +8,7 @@ export interface Payment {
     userId: string;
     userName: string;
     platformFee: number;
+    workerId: string; // Added workerId to payment type
     createdAt?: string;
     updatedAt?: string;
 }

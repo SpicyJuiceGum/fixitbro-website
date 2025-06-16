@@ -90,7 +90,7 @@ const WorkerDashboard: React.FC = () => {
       const paymentsRef = collection(db, 'payments');
       const q = query(
         paymentsRef,
-        where('workerId', '==', workerId),
+        where('workerId', '==', workerId), // Query by workerId instead of userId
         where('status', '==', 'paid')
       );
   
@@ -591,4 +591,4 @@ const WorkerDashboard: React.FC = () => {
   );
 };
 
-export default WorkerDashboard; 
+export default WorkerDashboard;

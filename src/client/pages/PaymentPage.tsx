@@ -119,7 +119,7 @@ export const PaymentPage: React.FC = () => {
       const paymentRef = await addDoc(collection(db, 'payments'), {
         bookingId: bookingData.id,
         userId: user.uid,
-        workerId: bookingData.workerId,
+        workerId: bookingData.workerId, // Ensure workerId is saved
         amount: totalAmount,
         serviceFee: serviceFee,
         platformFee: platformFee,
