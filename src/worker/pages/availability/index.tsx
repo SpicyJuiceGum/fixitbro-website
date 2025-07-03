@@ -8,6 +8,19 @@ import { db } from '@/firebase/config';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from '@/landing/Navbar';
 
+type TimeSlot = {
+  start: string;
+  end: string;
+};
+
+type WorkerAvailability = {
+  days: string[];
+  timeSlots: TimeSlot[];
+  servicePrice?: number;
+  unavailableDates?: string[];
+  updatedAt?: string;
+};
+
 const AvailabilityPage = () => {
   const { worker } = useWorkerAuth();
   const { toast } = useToast();
@@ -19,6 +32,7 @@ const AvailabilityPage = () => {
     start: '09:00',
     end: '17:00',
   });
+  const [servicePrice, setServicePrice] = useState<number | ''>('');
   const [days, setDays] = useState<string[]>([]);
 
   const dayOptions = [
@@ -34,11 +48,13 @@ const AvailabilityPage = () => {
   // Load saved availability when component mounts
   useEffect(() => {
     if (worker?.availability) {
-      setDays(worker.availability.days || []);
+      const availability = worker.availability as WorkerAvailability;
+      setDays(availability.days || []);
       setTimeSlots({
-        start: worker.availability.timeSlots?.[0]?.start || '09:00',
-        end: worker.availability.timeSlots?.[0]?.end || '17:00',
+        start: availability.timeSlots?.[0]?.start || '09:00',
+        end: availability.timeSlots?.[0]?.end || '17:00',
       });
+      setServicePrice(availability.servicePrice || '');
       
       if (worker.availability.unavailableDates) {
         const unavailableDates = worker.availability.unavailableDates
@@ -68,21 +84,26 @@ const AvailabilityPage = () => {
     try {
       setIsSaving(true);
       
-      // Validate time slots
+      // Validate time slots and price
       const startTime = new Date(`1970-01-01T${timeSlots.start}`);
       const endTime = new Date(`1970-01-01T${timeSlots.end}`);
       
       if (endTime <= startTime) {
         throw new Error('End time must be after start time');
       }
+
+      if (servicePrice === '' || Number(servicePrice) <= 0) {
+        throw new Error('Please enter a valid service price');
+      }
       
       const workerRef = doc(db, 'workers', worker.id);
-      const availabilityData = {
+      const availabilityData: WorkerAvailability = {
         days,
         timeSlots: [{
           start: timeSlots.start,
           end: timeSlots.end,
         }],
+        servicePrice: Number(servicePrice),
         unavailableDates: selectedDates
           .filter(date => date && !isNaN(date.getTime()))
           .map(date => date.toISOString().split('T')[0]),
@@ -142,14 +163,14 @@ const AvailabilityPage = () => {
               </div>
               
               <h3 className="text-lg font-semibold mb-4">Working Hours</h3>
-              <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
                   <input
                     type="time"
                     value={timeSlots.start}
                     onChange={(e) => setTimeSlots(prev => ({ ...prev, start: e.target.value }))}
-                    className="w-full p-2 border rounded-md"
+                    className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
                   />
                 </div>
                 <div>
@@ -158,9 +179,47 @@ const AvailabilityPage = () => {
                     type="time"
                     value={timeSlots.end}
                     onChange={(e) => setTimeSlots(prev => ({ ...prev, end: e.target.value }))}
-                    className="w-full p-2 border rounded-md"
+                    className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
                   />
                 </div>
+              </div>
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Service Price (₱)</label>
+                <div className="relative rounded-md shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <span className="text-gray-500 sm:text-sm">₱</span>
+                  </div>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={servicePrice}
+                    onChange={(e) => {
+                      // Allow numbers and one decimal point
+                      const value = e.target.value;
+                      // Only update if the value is a valid number or empty
+                      if (value === '' || /^\d*\.?\d*$/.test(value)) {
+                        setServicePrice(value === '' ? '' : Number(value));
+                      }
+                    }}
+                    onBlur={() => {
+                      // Format the number with 2 decimal places when input loses focus
+                      if (servicePrice !== '') {
+                        const num = parseFloat(servicePrice.toString());
+                        setServicePrice(isNaN(num) ? '' : parseFloat(num.toFixed(2)));
+                      }
+                    }}
+                    onKeyPress={(e) => {
+                      // Allow numbers, single decimal point, and backspace
+                      if (!/[0-9.]/.test(e.key) || 
+                          (e.key === '.' && servicePrice.toString().includes('.'))) {
+                        e.preventDefault();
+                      }
+                    }}
+                    placeholder="0.00"
+                    className="pl-7 block w-full rounded-md border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-yellow-500 sm:text-sm sm:leading-6"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-gray-500">Enter your hourly or fixed service price in Philippine Peso (₱)</p>
               </div>
             </div>
             

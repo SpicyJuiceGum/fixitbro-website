@@ -25,11 +25,6 @@ const Features = () => {
       icon: <CheckCircle className="h-6 w-6 text-green-500" />
     },
     {
-      title: "In-App Messaging",
-      description: "Chat directly with your chosen worker to discuss job details, set expectations, and ensure everything is clear—right within the platform.",
-      icon: <CheckCircle className="h-6 w-6 text-green-500" />
-    },
-    {
       title: "Scheduled Appointments",
       description: "Use the built-in calendar to select the date and time that best fits your availability. Workers also manage their availability through the system.",
       icon: <CheckCircle className="h-6 w-6 text-green-500" />

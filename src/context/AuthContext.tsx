@@ -22,6 +22,7 @@ export interface UserProfile {
   createdAt: string;
   isVerified: boolean;
   phoneNumber?: string;
+  address?: string;
 }
 
 export interface AuthContextType {

@@ -35,6 +35,8 @@ export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return;
     }
 
+    let heartbeatInterval: NodeJS.Timeout;
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       console.log('WorkerAuthProvider: Auth state changed:', user?.email);
       if (user) {
@@ -44,6 +46,18 @@ export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           if (workerDoc.exists()) {
             console.log('WorkerAuthProvider: Worker document found');
             setWorker({ id: workerDoc.id, ...workerDoc.data() } as Worker);
+            
+            // Start heartbeat if worker is logged in
+            heartbeatInterval = setInterval(async () => {
+              try {
+                await updateDoc(workerDocRef, {
+                  lastActive: new Date()
+                });
+                console.log('WorkerAuthProvider: Heartbeat sent');
+              } catch (error) {
+                console.error('WorkerAuthProvider: Failed to send heartbeat:', error);
+              }
+            }, 5 * 60 * 1000); // Every 5 minutes
           } else {
             // Try to get user profile from main users collection
             const userDoc = await getDoc(doc(db, 'users', user.uid));
@@ -86,8 +100,11 @@ export const WorkerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return () => {
       console.log('WorkerAuthProvider: Cleaning up...');
       unsubscribe();
+      if (heartbeatInterval) {
+        clearInterval(heartbeatInterval);
+      }
     };
-  }, []);
+  }, [auth]);
 
   const register = async (data: WorkerRegistrationData) => {
     try {

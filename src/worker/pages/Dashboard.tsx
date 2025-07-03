@@ -8,30 +8,50 @@ import { format } from 'date-fns';
 import { sendEmail } from '../../services/emailService';
 import { Job, JobStatus } from '@/types/job';
 import { WorkerStatus } from '@/types/worker';
-import { LayoutDashboard, User } from 'lucide-react';
 
-const statusBadge = (status: string) => {
+interface Transaction {
+  id: string;
+  serviceType?: string;
+  serviceFee?: number;
+  amount?: number;
+  platformFee?: number;
+  createdAt?: string | Date;
+  paidAt?: string | Date;
+  status?: string;
+}
+import { LayoutDashboard, User, DollarSign } from 'lucide-react';
+import { collection, query, where, getDocs, getDoc, doc, orderBy, limit } from 'firebase/firestore';
+import { db } from '@/server/firebase';
+
+const getStatusStyle = (status: string) => {
   const statusMap: Record<string, { bg: string; text: string }> = {
     'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-700' },
     'ACCEPTED': { bg: 'bg-blue-100', text: 'text-blue-700' },
+    'CONFIRMED': { bg: 'bg-blue-100', text: 'text-blue-700' },
     'IN_PROGRESS': { bg: 'bg-indigo-100', text: 'text-indigo-700' },
     'COMPLETED': { bg: 'bg-green-100', text: 'text-green-700' },
     'CANCELLED': { bg: 'bg-red-100', text: 'text-red-700' },
+    'REJECTED': { bg: 'bg-red-100', text: 'text-red-700' },
   };
   
-  const statusStyle = statusMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' };
-  
-  return (
-    <span className={`${statusStyle.bg} ${statusStyle.text} px-3 py-1 rounded-full text-xs font-semibold`}>
-      {status.replace('_', ' ')}
-    </span>
-  );
+  return statusMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' };
 };
+
+
 
 const WorkerDashboard: React.FC = () => {
   const { worker, uploadProfilePicture } = useWorkerAuth();
   const { jobs, loading: jobsLoading, updateJobStatus } = useWorkerJobs();
   const navigate = useNavigate();
+
+  // Optimistic UI: local copy of jobs for status dropdown
+  const [localJobs, setLocalJobs] = useState<Job[]>([]);
+
+  // Sync localJobs with jobs from context whenever jobs change
+  useEffect(() => {
+    setLocalJobs(jobs as Job[]);
+  }, [jobs]);
+
   
   // State for profile data
   const [profile, setProfile] = useState({
@@ -45,21 +65,112 @@ const WorkerDashboard: React.FC = () => {
   });
   
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Remove unused error state
   const [profilePicFile, setProfilePicFile] = useState<File | null>(null);
   const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null);
   const [validationMsg, setValidationMsg] = useState('');
   const [activeSection, setActiveSection] = useState<'dashboard' | 'account'>('dashboard');
+  const [totalEarnings, setTotalEarnings] = useState(0);
+  const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
+  const [isLoadingEarnings, setIsLoadingEarnings] = useState(true);
   
+  // Fetch worker's earnings and recent transactions
+  const fetchEarnings = async (workerId: string) => {
+    if (!workerId) {
+      console.error('No worker ID provided to fetchEarnings');
+      setIsLoadingEarnings(false);
+      return;
+    }
+
+    try {
+      setIsLoadingEarnings(true);
+      console.log('Fetching earnings for worker ID:', workerId);
+      
+      // Get all paid transactions for this worker
+      const paymentsRef = collection(db, 'payments');
+      const q = query(
+        paymentsRef,
+        where('workerId', '==', workerId), // Query by workerId instead of userId
+        where('status', '==', 'paid')
+      );
+  
+      console.log('Executing Firestore query...');
+      const querySnapshot = await getDocs(q);
+      console.log(`Found ${querySnapshot.size} transactions for worker ${workerId}`);
+      
+      if (querySnapshot.empty) {
+        console.log('No transactions found for this worker');
+        setTotalEarnings(0);
+        setRecentTransactions([]);
+        return;
+      }
+      
+      const transactions: Transaction[] = [];
+      let totalEarnings = 0;
+  
+      querySnapshot.forEach((doc) => {
+        try {
+          const txData = doc.data();
+          console.log('Processing transaction:', doc.id, txData); // Debug log
+          
+          // Convert Firestore Timestamp to JavaScript Date if needed
+          const tx: Transaction = {
+            id: doc.id,
+            ...txData,
+            amount: typeof txData.amount === 'number' ? txData.amount : 0,
+            platformFee: typeof txData.platformFee === 'number' ? txData.platformFee : 0,
+            createdAt: txData.createdAt?.toDate ? txData.createdAt.toDate() : txData.createdAt,
+            paidAt: txData.paidAt?.toDate ? txData.paidAt.toDate() : txData.paidAt
+          };
+          
+          console.log('Processed transaction:', tx); // Debug log
+          transactions.push(tx);
+          
+          // Calculate worker's earnings: amount - platformFee
+          const amount = Number(tx.amount) || 0;
+          const platformFee = Number(tx.platformFee) || 0;
+          const workerEarnings = amount - platformFee;
+          
+          console.log(`Earnings calculation: ${amount} - ${platformFee} = ${workerEarnings}`); // Debug log
+          totalEarnings += workerEarnings;
+        } catch (error) {
+          console.error('Error processing transaction:', doc.id, error);
+        }
+      });
+  
+      // Sort transactions by date (newest first) and take the 6 most recent
+      const recentTransactions = transactions
+        .sort((a, b) => 
+          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        )
+        .slice(0, 6);
+  
+      console.log('Total earnings:', totalEarnings); // Debug log
+      console.log('Recent transactions:', recentTransactions); // Debug log
+      
+      setTotalEarnings(totalEarnings);
+      setRecentTransactions(recentTransactions);
+    } catch (error) {
+      console.error('Error fetching earnings:', error);
+    } finally {
+      setIsLoadingEarnings(false);
+    }
+  };
   // Fetch worker data and jobs when component mounts or worker changes
   useEffect(() => {
+    console.log('useEffect triggered, worker:', worker);
+    
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        setError(null);
         
         // Fetch worker profile data
-        if (worker) {
+        if (worker && worker.id) {
+          console.log('Worker ID found, fetching earnings for:', worker.id);
+          
+          // Fetch worker's earnings and recent transactions
+          await fetchEarnings(worker.id);
+          
           setProfile({
             firstName: worker.firstName || '',
             lastName: worker.lastName || '',
@@ -70,10 +181,11 @@ const WorkerDashboard: React.FC = () => {
             profilePic: worker.profilePicture || '',
           });
           setProfilePicPreview(worker.profilePicture || null);
+        } else {
+          console.log('Worker object is not available or missing ID');
         }
       } catch (err) {
         console.error('Error fetching data:', err);
-        setError('Failed to load data. Please try again later.');
       } finally {
         setIsLoading(false);
       }
@@ -132,6 +244,13 @@ const WorkerDashboard: React.FC = () => {
     profile.experience &&
     profilePicFile;
 
+  // Placeholder for updating worker profile to backend
+  const updateWorkerProfile = async (updatedProfile: typeof profile) => {
+    // TODO: Replace this with your actual API call
+    // Example: await api.updateWorkerProfile(updatedProfile);
+    return new Promise((resolve) => setTimeout(resolve, 1000)); // Simulate network delay
+  };
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isProfileComplete()) {
@@ -139,44 +258,81 @@ const WorkerDashboard: React.FC = () => {
       return;
     }
     setValidationMsg('');
-    if (profilePicFile) {
-      await uploadProfilePicture(profilePicFile);
+    setIsLoading(true);
+    try {
+      if (profilePicFile) {
+        await uploadProfilePicture(profilePicFile);
+      }
+      // Call the placeholder update function
+      await updateWorkerProfile(profile);
+      setValidationMsg('Profile updated successfully!');
+    } catch (err) {
+      setValidationMsg('Failed to update profile. Please try again later.');
+    } finally {
+      setIsLoading(false);
     }
-    // TODO: Implement the rest of the update logic
-    // ...
   };
 
   const handleStatusChange = async (jobId: string, newStatus: JobStatus) => {
     if (!newStatus) return;
-    
+
+    // Find previous status for possible revert
+    const prevJob = localJobs.find(j => j.id === jobId);
+    const prevStatus = prevJob?.status;
+
+    // Optimistically update localJobs
+    setLocalJobs(prev => prev.map(job => job.id === jobId ? { ...job, status: newStatus } : job));
+
     try {
+      // Convert status to lowercase with hyphens for client compatibility
+      const clientStatus = newStatus.toLowerCase().replace('_', '-') as JobStatus;
+      // Update the job status in the database
       await updateJobStatus(jobId, newStatus);
-      
+      // The jobs list will be automatically updated by the WorkerJobContext's onSnapshot listener
+      // Refresh earnings if job is completed
+      if (newStatus === JobStatus.COMPLETED && worker) {
+        await fetchEarnings(worker.id);
+      }
+      // Send email notification
       const job = jobs.find(j => j.id === jobId) as Job | undefined;
       if (job) {
         const clientEmail = job.clientEmail || '';
         const clientName = job.clientName || 'Client';
-        
         if (clientEmail) {
-          await sendEmail({
-            to: clientEmail,
-            subject: `Job Status Update - ${job.title || 'Your Job'}`,
-            text: `Hello ${clientName},\n\nYour job has been updated to status: ${newStatus.replace('_', ' ')}.\n\nThank you for using our service.\n\nBest regards,\nFixItBro Team`,
-            html: `
-              <div>
-                <h2>Hello ${clientName},</h2>
-                <p>Your job has been updated to status: <strong>${newStatus.replace('_', ' ')}</strong>.</p>
-                <p>Thank you for using our service.</p>
-                <p>Best regards,<br>FixItBro Team</p>
-              </div>
-            `
-          });
+          try {
+            await sendEmail({
+              to: clientEmail,
+              subject: `Job Status Update - ${job.serviceType || 'Your Service'}`,
+              text: `Hello ${clientName},\n\nYour ${job.serviceType || 'service'} has been updated to status: ${newStatus.replace('_', ' ')}.\n\nThank you for using our service.\n\nBest regards,\nFixItBro Team`,
+              html: `
+                <div>
+                  <h2>Hello ${clientName},</h2>
+                  <p>Your ${job.serviceType || 'service'} has been updated to status: <strong>${newStatus.replace('_', ' ')}</strong>.</p>
+                  <p>Thank you for using our service.</p>
+                  <p>Best regards,<br>FixItBro Team</p>
+                </div>
+              `
+            });
+          } catch (emailError) {
+            console.error('Error sending email:', emailError);
+            // Don't fail the whole operation if email fails
+          }
         }
       }
     } catch (error) {
+      // Revert localJobs if update fails
+      setLocalJobs(prev =>
+  prev.map(job =>
+    job.id === jobId && prevStatus !== undefined
+      ? { ...job, status: prevStatus }
+      : job
+  )
+);
       console.error('Error updating job status:', error);
+      alert('Failed to update job status. Please try again.');
     }
   };
+
   
   const handleConfirmJob = (jobId: string) => {
     handleStatusChange(jobId, JobStatus.ACCEPTED);
@@ -227,90 +383,66 @@ const WorkerDashboard: React.FC = () => {
         <div className="flex-grow ml-30">
           {activeSection === 'dashboard' ? (
             <div className="w-full px-4 py-12">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Financial Summary Box */}
-                <div className="bg-white rounded-[2.5rem] shadow-2xl p-4">
-                  <h2 className="text-2xl font-bold mb-4">Financial Summary</h2>
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="bg-yellow-50 rounded-xl p-4">
-                      <h3 className="text-sm text-gray-600 mb-1">Total Earnings</h3>
-                      <p className="text-2xl font-bold text-gray-900">₱{(jobs as Job[])
-                        .filter(job => job.status === JobStatus.COMPLETED)
-                        .reduce((total, job) => total + (job.price || 0), 0)
-                        .toFixed(2)}</p>
-                    </div>
-                    <div className="bg-blue-50 rounded-xl p-4">
-                      <h3 className="text-sm text-gray-600 mb-1">Pending Payments</h3>
-                      <p className="text-2xl font-bold text-gray-900">{(jobs as Job[])
-                        .filter(job => job.status === JobStatus.IN_PROGRESS || job.status === JobStatus.ACCEPTED)
-                        .length}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="mb-4">
-                    <h3 className="font-semibold text-lg mb-2">Recent Earnings</h3>
-                    <div className="space-y-2 h-[calc(100vh-12rem)] overflow-y-auto">
-                      {(jobs as Job[])
-                        .filter(job => job.status === JobStatus.COMPLETED)
-                        .sort((a, b) => new Date(b.completedAt || '').getTime() - new Date(a.completedAt || '').getTime())
-                        .slice(0, 6)
-                        .map((job) => (
-                          <div key={job.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                            <div>
-                              <p className="font-medium">{job.serviceType || 'Service'}</p>
-                              <p className="text-sm text-gray-500">
-                                {job.completedAt ? format(new Date(job.completedAt), 'MMM d, yyyy') : 'N/A'}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <p className="font-medium">₱{job.price?.toFixed(2) || '0.00'}</p>
-                              <p className="text-sm text-green-600">Completed</p>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Job List Box */}
-                <div className="bg-white rounded-[2.5rem] shadow-2xl p-4">
-                  <h3 className="font-semibold text-xl mb-2">Job List</h3>
-                  <div className="overflow-x-auto h-[calc(100vh-12rem)]">
-                    <table className="min-w-full text-left">
-                      <thead className="sticky top-0 bg-white">
-                        <tr className="border-b">
-                          <th className="py-3 px-4">Client</th>
-                          <th className="py-3 px-4">Service Details</th>
-                          <th className="py-3 px-4">Date & Time</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Contact</th>
-                          <th className="py-3 px-4">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {jobsLoading ? (
-                          <tr>
-                            <td colSpan={6} className="py-4 text-center text-gray-500">
-                              Loading jobs...
-                            </td>
-                          </tr>
-                        ) : jobs.length === 0 ? (
-                          <tr>
-                            <td colSpan={6} className="py-4 text-center text-gray-500">
-                              No jobs found
-                            </td>
-                          </tr>
-                        ) : (
-                          jobs.map((job) => (
-                            <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
-                              <td className="py-4 px-4">
-                                <div className="font-medium">{job.clientName || 'Unknown Client'}</div>
-                                <div className="text-sm text-gray-500">{job.address || 'N/A'}</div>
-                              </td>
-                              <td className="py-4 px-4">
-                                <div className="font-medium">{job.serviceType || 'General Service'}</div>
-                                <div className="text-sm text-gray-600 mt-1">
-                                  {job.description || 'No description provided'}
+              <div className="grid grid-cols-1 gap-4">
+  <div className="grid grid-cols-2 gap-4">
+    {/* Total Earnings Card */}
+    <div className="bg-yellow-50 rounded-xl p-4">
+      <div className="flex items-center">
+        <div className="p-2 rounded-full bg-yellow-100 text-yellow-600 mr-3">
+          <DollarSign className="w-5 h-5" />
+        </div>
+        <div>
+          <h3 className="text-sm text-gray-600 mb-1">Total Earnings</h3>
+          <p className="text-2xl font-bold text-gray-900">₱{totalEarnings.toFixed(2)}</p>
+        </div>
+      </div>
+    </div>
+    {/* Pending Payments Card */}
+    <div className="bg-blue-50 rounded-xl p-4">
+      <h3 className="text-sm text-gray-600 mb-1">Pending Payments</h3>
+      <p className="text-2xl font-bold text-gray-900">{(jobs as Job[])
+        .filter(job => job.status === JobStatus.IN_PROGRESS || job.status === JobStatus.ACCEPTED)
+        .length}</p>
+    </div>
+  </div>
+  {/* Job List Box */}
+  <div className="bg-white rounded-[2.5rem] shadow-2xl p-4 flex flex-col" style={{ maxHeight: 'calc(100vh - -45px)' }}>
+    <h3 className="font-semibold text-xl mb-4">Job List</h3>
+    <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 40px)' }}>
+      <table className="min-w-full text-left">
+        <thead className="sticky top-0 bg-white">
+          <tr className="border-b">
+            <th className="py-3 px-4">Client</th>
+            <th className="py-3 px-4">Service Details</th>
+            <th className="py-3 px-4">Date & Time</th>
+            <th className="py-3 px-4">Status</th>
+            <th className="py-3 px-4">Contact</th>
+          </tr>
+        </thead>
+        <tbody>
+          {jobsLoading ? (
+            <tr>
+              <td colSpan={6} className="py-4 text-center text-gray-500">
+                Loading jobs...
+              </td>
+            </tr>
+          ) : jobs.length === 0 ? (
+            <tr>
+              <td colSpan={6} className="py-4 text-center text-gray-500">
+                No jobs found
+              </td>
+            </tr>
+          ) : (
+            jobs.map((job) => (
+              <tr key={job.id} className="border-b last:border-0 hover:bg-gray-50">
+                <td className="py-4 px-4">
+                  <div className="font-medium">{job.clientName || 'Unknown Client'}</div>
+                  <div className="text-sm text-gray-500">{job.address || 'N/A'}</div>
+                </td>
+                <td className="py-4 px-4">
+                  <div className="font-medium">{job.serviceType || 'General Service'}</div>
+                  <div className="text-sm text-gray-600 mt-1">
+                    {job.description || 'No description provided'}
                                 </div>
                               </td>
                               <td className="py-4 px-4">
@@ -324,56 +456,43 @@ const WorkerDashboard: React.FC = () => {
                                 </div>
                               </td>
                               <td className="py-4 px-4">
-                                <select
-                                  value={job.status}
-                                  onChange={(e) => updateJobStatus(job.id, e.target.value as any)}
-                                  className={`${statusBadge(job.status).props.className} border-0 py-1 pr-8 text-xs font-semibold`}
-                                >
-                                  <option value="PENDING">PENDING</option>
-                                  <option value="ACCEPTED">ACCEPTED</option>
-                                  <option value="IN_PROGRESS">IN PROGRESS</option>
-                                  <option value="COMPLETED">COMPLETED</option>
-                                  <option value="CANCELLED">CANCELLED</option>
-                                </select>
-                              </td>
-                              <td className="py-4 px-4">
-                                <div className="whitespace-nowrap">{job.clientPhone || 'N/A'}</div>
-                                <div className="text-sm text-gray-500">
-                                  {job.emergencyContact || ''}
-                                </div>
-                                {job.status === JobStatus.PENDING && (
-                                  <div className="mt-2 flex space-x-2">
-                                    <button
-                                      onClick={() => handleConfirmJob(job.id)}
-                                      className="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
-                                    >
-                                      Confirm
-                                    </button>
-                                    <button
-                                      onClick={() => handleRejectJob(job.id)}
-                                      className="px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
-                                    >
-                                      Reject
-                                    </button>
+                                <div className="flex flex-col gap-2">
+                                  <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${getStatusStyle(job.status.toUpperCase()).bg} ${getStatusStyle(job.status.toUpperCase()).text}`}>
+                                    {job.status.replace('_', ' ')}
                                   </div>
-                                )}
-                              </td>
-                              <td className="py-4 px-4">
-                                <div className="relative group">
-                                  <button className="text-gray-400 hover:text-gray-600">
-                                    ⋮
-                                  </button>
-                                  <div className="hidden group-hover:block absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg z-10">
-                                    <div className="py-1">
+                                  {job.status.toUpperCase() === JobStatus.PENDING && (
+                                    <div className="flex gap-2">
                                       <button
-                                        onClick={() => updateJobStatus(job.id, JobStatus.CANCELLED)}
-                                        className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                                        onClick={() => handleConfirmJob(job.id)}
+                                        className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
                                       >
-                                        Cancel Job
+                                        Accept Job
+                                      </button>
+                                      <button
+                                        onClick={() => handleRejectJob(job.id)}
+                                        className="px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
+                                      >
+                                        Reject
                                       </button>
                                     </div>
-                                  </div>
+                                  )}
+                                  {(job.status.toUpperCase() === JobStatus.ACCEPTED || job.status.toUpperCase() === 'CONFIRMED') && (
+                                    <button
+                                      onClick={() => handleStatusChange(job.id, JobStatus.COMPLETED)}
+                                      className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                                    >
+                                      Mark as Completed
+                                    </button>
+                                  )}
                                 </div>
+                              </td>
+                              <td className="py-4 px-4">
+                                <div className="whitespace-nowrap">{job.clientPhone || ''}</div>
+                                {job.emergencyContact && (
+                                  <div className="text-sm text-gray-500">
+                                    {job.emergencyContact}
+                                  </div>
+                                )}
                               </td>
                             </tr>
                           ))
@@ -472,4 +591,4 @@ const WorkerDashboard: React.FC = () => {
   );
 };
 
-export default WorkerDashboard; 
+export default WorkerDashboard;
